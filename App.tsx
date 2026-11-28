@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import { 
   StyleSheet, View, Text, ScrollView, TextInput,
-  StatusBar, ImageBackground, Linking, Alert, Platform,
+  StatusBar, ImageBackground, Linking, Alert, Platform, Dimensions,
   Animated, Easing, Pressable, KeyboardAvoidingView,
   TouchableWithoutFeedback, Keyboard, TouchableOpacity, BackHandler
 } from 'react-native';
@@ -132,6 +133,14 @@ const PremiumInput = ({ label, icon, placeholder, value, onChangeText, keyboardT
 type ScreenType = 'SPLASH' | 'PERMISSION_DENIED' | 'BRANCH_SELECT' | 'BOOKING_FORM' | 'SUCCESS' | 'DASHBOARD' | 'ADMIN_SPLASH' | 'ADMIN_LOGIN' | 'ADMIN_DASHBOARD' | 'FINANCE_FORM' | 'FINANCE_SUCCESS';
 
 export default function App() {
+  // Keep phones in portrait; tablets and other large screens may rotate.
+  useEffect(() => {
+    const { width, height } = Dimensions.get('screen');
+    if (Math.min(width, height) < 600) {
+      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+    }
+  }, []);
+
   const [currentScreen, setCurrentScreen] = useState<ScreenType>('SPLASH');
   
   // Auth State
