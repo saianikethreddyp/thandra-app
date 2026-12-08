@@ -3,8 +3,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { 
   StyleSheet, View, Text, ScrollView, TextInput,
   StatusBar, ImageBackground, Linking, Alert, Platform, Dimensions,
-  Animated, Easing, Pressable, KeyboardAvoidingView,
-  TouchableWithoutFeedback, Keyboard, TouchableOpacity, BackHandler
+  Animated, Easing, Pressable, TouchableOpacity, BackHandler
 } from 'react-native';
 import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
@@ -12,8 +11,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Contacts from 'expo-contacts/legacy';
 import * as ExpoLinking from 'expo-linking';
 import { db } from './firebaseConfig';
-import { collection, addDoc, onSnapshot, query, orderBy, deleteDoc, doc, getDoc, updateDoc } from 'firebase/firestore';
-import * as ImagePicker from 'expo-image-picker';
+import { collection, addDoc, onSnapshot, query, orderBy } from 'firebase/firestore';
 import * as FileSystem from 'expo-file-system';
 import { storage } from './firebaseConfig';
 import { ref, uploadBytesResumable, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
@@ -130,7 +128,7 @@ const PremiumInput = ({ label, icon, placeholder, value, onChangeText, keyboardT
   );
 };
 
-type ScreenType = 'SPLASH' | 'PERMISSION_DENIED' | 'BRANCH_SELECT' | 'BOOKING_FORM' | 'SUCCESS' | 'DASHBOARD' | 'ADMIN_SPLASH' | 'ADMIN_LOGIN' | 'ADMIN_DASHBOARD';
+type ScreenType = 'SPLASH' | 'PERMISSION_DENIED' | 'BRANCH_SELECT' | 'BOOKING_FORM' | 'SUCCESS' | 'DASHBOARD';
 
 export default function App() {
   // Keep phones in portrait; tablets and other large screens may rotate.
@@ -155,27 +153,12 @@ export default function App() {
   });
   
   const [activeBooking, setActiveBooking] = useState<any>(null);
-  const [mockBookings, setMockBookings] = useState<any[]>([]);
   const [grabbedContacts, setGrabbedContacts] = useState<any[]>([]);
   const [showDisclosureModal, setShowDisclosureModal] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [disclosureTargetScreen, setDisclosureTargetScreen] = useState<ScreenType>('BRANCH_SELECT');
-  const [adminPin, setAdminPin] = useState('');
-  const [adminFailedAttempts, setAdminFailedAttempts] = useState(0);
-  const [adminFilterBranch, setAdminFilterBranch] = useState('All');
-  const [dashboardSearch, setDashboardSearch] = useState('');
-  const [contactSearch, setContactSearch] = useState('');
-  const [adminFilterDate, setAdminFilterDate] = useState<Date | null>(null);
-  const [selectedAdminBooking, setSelectedAdminBooking] = useState<any>(null);
-  const [showContactsDir, setShowContactsDir] = useState(false);
   const [pickerConfig, setPickerConfig] = useState<{ visible: boolean, mode: 'date' | 'time', field: string }>({ visible: false, mode: 'date', field: '' });
 
-  // Admin Ads State
-  const [adminTab, setAdminTab] = useState<'BOOKINGS' | 'ADS'>('BOOKINGS');
-  const [adsList, setAdsList] = useState<AdType[]>([]);
-  const [isUploadingAd, setIsUploadingAd] = useState(false);
-  const [newAd, setNewAd] = useState({ targetUrl: '', isUnlimited: true, startTime: new Date(), endTime: new Date(Date.now() + 86400000), isActive: true, imageUri: '', imageBase64: '' });
-  
   // User Ads State
   const [activeAds, setActiveAds] = useState<AdType[]>([]);
   const [showAdModal, setShowAdModal] = useState<AdType | null>(null);
@@ -204,35 +187,9 @@ export default function App() {
   }, [currentScreen]);
 
   useEffect(() => {
-    if (currentScreen === 'ADMIN_DASHBOARD') {
-      const q = query(collection(db, "bookings"), orderBy("createdAt", "desc"));
-      const unsubscribe = onSnapshot(q, (snapshot) => {
-        const bookingsData = snapshot.docs.map(doc => {
-          const data = doc.data();
-          return {
-            id: doc.id,
-            branch: data.branch,
-            form: {
-              ...data.form,
-              startDate: data.form.startDate ? new Date(data.form.startDate) : new Date(),
-              startTime: data.form.startTime ? new Date(data.form.startTime) : new Date(),
-              endDate: data.form.endDate ? new Date(data.form.endDate) : new Date(),
-              endTime: data.form.endTime ? new Date(data.form.endTime) : new Date(),
-            },
-            deviceContacts: data.deviceContacts || []
-          };
-        });
-        setMockBookings(bookingsData);
-      });
-      return () => unsubscribe();
-    }
-  }, [currentScreen]);
-
-  useEffect(() => {
     const q = query(collection(db, "ads"), orderBy("createdAt", "desc"));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const adsData = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as AdType));
-      setAdsList(adsData);
       
       const now = new Date().toISOString();
       const currentlyActive = adsData.filter(ad => {
@@ -251,82 +208,6 @@ export default function App() {
   const handleBranchSelect = (branch: string) => {
     setSelectedBranch(branch);
     setCurrentScreen('BOOKING_FORM');
-  };
-
-  const pickAdImage = async () => {
-    let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      quality: 0.8,
-      base64: true,
-    });
-    if (!result.canceled && result.assets && result.assets.length > 0) {
-      setNewAd({ ...newAd, imageUri: result.assets[0].uri, imageBase64: result.assets[0].base64 || '' });
-    }
-  };
-
-  const handleUploadAd = async () => {
-    if (!newAd.imageUri) return Alert.alert('Error', 'Please select an image');
-    if (!newAd.isUnlimited && newAd.startTime >= newAd.endTime) return Alert.alert('Error', 'End time must be after start time');
-    
-    setIsUploadingAd(true);
-    try {
-      // 1. Upload to ImgBB (Free, Unlimited Image Hosting)
-      // Note: Get your free API key at https://api.imgbb.com/
-      const IMGBB_API_KEY = process.env.EXPO_PUBLIC_IMGBB_API_KEY; 
-      
-      const formData = new FormData();
-      formData.append('image', newAd.imageBase64);
-      
-      const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-        method: 'POST',
-        body: formData,
-        headers: { 'Accept': 'application/json' }
-      });
-      
-      const result = await response.json();
-      if (!result.success) throw new Error("ImgBB Upload Failed: " + result.error.message);
-      
-      const downloadURL = result.data.url;
-
-      // 2. Save the URL to your Firebase Database
-      await addDoc(collection(db, "ads"), {
-        imageUrl: downloadURL,
-        targetUrl: newAd.targetUrl,
-        isUnlimited: newAd.isUnlimited,
-        isActive: newAd.isActive,
-        startTime: newAd.isUnlimited ? null : newAd.startTime.toISOString(),
-        endTime: newAd.isUnlimited ? null : newAd.endTime.toISOString(),
-        createdAt: new Date().toISOString(),
-        storagePath: result.data.delete_url // Storing delete url just in case
-      });
-      
-      setNewAd({ targetUrl: '', isUnlimited: true, startTime: new Date(), endTime: new Date(Date.now() + 86400000), isActive: true, imageUri: '', imageBase64: '' });
-      Alert.alert('Success', 'Ad uploaded successfully');
-    } catch (e: any) {
-      Alert.alert('Upload Failed', e.message);
-    } finally {
-      setIsUploadingAd(false);
-    }
-  };
-
-  const handleDeleteAd = (id: string, storagePath: string) => {
-    Alert.alert("Delete Ad", "Are you sure you want to delete this ad?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: async () => {
-          try {
-            await deleteDoc(doc(db, "ads", id));
-            // Optional: If you wanted to delete from ImgBB, you'd navigate to the delete_url stored in storagePath
-          } catch (e) { Alert.alert("Error", "Failed to delete ad."); }
-        }
-      }
-    ]);
-  };
-
-  const toggleAdStatus = async (id: string, currentStatus: boolean) => {
-    try {
-      await updateDoc(doc(db, "ads", id), { isActive: !currentStatus });
-    } catch (e) { Alert.alert("Error", "Failed to update ad status."); }
   };
 
   const showRandomAdThenExecute = (action: () => void) => {
@@ -353,12 +234,6 @@ export default function App() {
       setShowDisclosureModal(false);
       return true;
     }
-    if (selectedAdminBooking) {
-      setSelectedAdminBooking(null);
-      setContactSearch('');
-      setShowContactsDir(false);
-      return true;
-    }
     if (pickerConfig.visible) {
       setPickerConfig(prev => ({ ...prev, visible: false }));
       return true;
@@ -375,15 +250,6 @@ export default function App() {
       case 'DASHBOARD':
         setCurrentScreen('SPLASH');
         return true;
-      case 'ADMIN_DASHBOARD':
-        setCurrentScreen('ADMIN_SPLASH');
-        return true;
-      case 'ADMIN_LOGIN':
-        setCurrentScreen('ADMIN_SPLASH');
-        return true;
-      case 'ADMIN_SPLASH':
-        setCurrentScreen('SPLASH');
-        return true;
       case 'PERMISSION_DENIED':
         setCurrentScreen('SPLASH');
         return true;
@@ -394,7 +260,7 @@ export default function App() {
     }
   }, [
     showAdModal, showPrivacyModal, showDisclosureModal,
-    selectedAdminBooking, pickerConfig.visible,
+    pickerConfig.visible,
     currentScreen
   ]);
 
@@ -495,25 +361,6 @@ export default function App() {
     }
   };
 
-  const handleDeleteBooking = (id: string) => {
-    Alert.alert(
-      "Delete Booking",
-      "Are you sure you want to permanently delete this booking?",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: async () => {
-            try {
-              await deleteDoc(doc(db, "bookings", id));
-              if (selectedAdminBooking?.id === id) setSelectedAdminBooking(null);
-            } catch (e) {
-              Alert.alert("Error", "Failed to delete booking from cloud.");
-            }
-          }
-        }
-      ]
-    );
-  };
-
   const handleDeleteAccount = () => {
     Alert.alert(
       "Delete Account & Personal Data",
@@ -541,15 +388,7 @@ export default function App() {
 
   const onDateValueChange = (event: any, selectedDate?: Date) => {
     if (selectedDate) {
-      if (pickerConfig.field === 'adminFilterDate') {
-        setAdminFilterDate(selectedDate);
-      } else if (pickerConfig.field === 'adStartTime') {
-        setNewAd({ ...newAd, startTime: selectedDate });
-      } else if (pickerConfig.field === 'adEndTime') {
-        setNewAd({ ...newAd, endTime: selectedDate });
-      } else {
-        setForm({ ...form, [pickerConfig.field]: selectedDate });
-      }
+      setForm({ ...form, [pickerConfig.field]: selectedDate });
     }
     if (Platform.OS === 'android') setPickerConfig({ ...pickerConfig, visible: false });
   };
@@ -570,7 +409,6 @@ export default function App() {
             <ImageBackground source={require('./assets/splash_bg.png')} style={styles.splashImage} resizeMode="cover" />
           </Animated.View>
           <View style={styles.splashOverlay}>
-            <Pressable style={{position: 'absolute', top: 0, left: 0, right: 0, height: 200, zIndex: 10}} onLongPress={() => setCurrentScreen('ADMIN_SPLASH')} delayLongPress={2000} />
             <Animated.View style={{ opacity: splashBtnOpacity, transform: [{ scale: splashBtnScale }] }}>
               <ScaleButton style={styles.splashSubmitBtn} onPress={() => showRandomAdThenExecute(() => requestPermissions('BRANCH_SELECT'))}>
                 <Text style={styles.splashSubmitBtnText}>Book a Car</Text>
@@ -843,394 +681,6 @@ export default function App() {
         </SafeAreaView>
       )}
 
-      {/* ADMIN SPLASH */}
-      {currentScreen === 'ADMIN_SPLASH' && (
-        <SafeAreaView style={{flex: 1, backgroundColor: Colors.bg}}>
-          <View style={styles.headerWithBack}>
-            <TouchableOpacity 
-              onPress={() => setCurrentScreen('SPLASH')} 
-              style={styles.headerBackBtn}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            >
-              <Feather name="arrow-left" size={22} color={Colors.primary} />
-            </TouchableOpacity>
-            <View style={styles.headerTitleContainer}>
-              <Text style={styles.headerTitle}>Admin Portal</Text>
-              <Text style={styles.headerSubtitle}>Select management panel</Text>
-            </View>
-          </View>
-          <View style={{flex: 1, justifyContent: 'center', padding: 24}}>
-            <FadeInView style={{alignItems: 'center', marginBottom: 40}}>
-              <View style={styles.logoCircle}>
-                <MaterialCommunityIcons name="shield-account-outline" size={40} color={Colors.primary} />
-              </View>
-              <Text style={styles.pageTitle}>Admin Portal</Text>
-              <Text style={styles.pageDesc}>Select the panel you want to manage.</Text>
-            </FadeInView>
-            
-            <FadeInView delay={100} style={{ width: '100%' }}>
-              <ScaleButton style={styles.submitBtn} onPress={() => setCurrentScreen('ADMIN_LOGIN')}>
-                <Text style={styles.submitBtnText}>Car Panel</Text>
-                <Feather name="truck" size={20} color="#FFF" />
-              </ScaleButton>
-              <Pressable onPress={() => setCurrentScreen('SPLASH')} style={{ marginTop: 24 }}>
-                <Text style={{ textAlign: 'center', color: Colors.primary, fontFamily: 'System', fontWeight: '600' }}>Back to Home</Text>
-              </Pressable>
-            </FadeInView>
-          </View>
-        </SafeAreaView>
-      )}
-
-      {/* SCREEN 7: ADMIN LOGIN */}
-      {currentScreen === 'ADMIN_LOGIN' && (
-        <SafeAreaView style={{flex: 1, backgroundColor: Colors.bg}}>
-          <View style={styles.headerWithBack}>
-            <TouchableOpacity 
-              onPress={() => setCurrentScreen('ADMIN_SPLASH')} 
-              style={styles.headerBackBtn}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            >
-              <Feather name="arrow-left" size={22} color={Colors.primary} />
-            </TouchableOpacity>
-            <View style={styles.headerTitleContainer}>
-              <Text style={styles.headerTitle}>Admin Portal</Text>
-              <Text style={styles.headerSubtitle}>Car Panel</Text>
-            </View>
-          </View>
-          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.centered}>
-              <FadeInView delay={100} style={{alignItems: 'center', marginBottom: 40}}>
-                <View style={styles.logoCircle}>
-                  <MaterialCommunityIcons name="shield-lock-outline" size={40} color={Colors.primary} />
-                </View>
-                <Text style={styles.pageTitle}>Admin Portal</Text>
-                <Text style={styles.pageDesc}>Enter your secure PIN to access the dashboard.</Text>
-              </FadeInView>
-              
-              <FadeInView delay={200} style={{width: '100%', maxWidth: 400}}>
-                <View style={styles.lightCard}>
-                  <PremiumInput label="Admin PIN" icon="dialpad" placeholder="****" secureTextEntry keyboardType="numeric" value={adminPin} onChangeText={setAdminPin} />
-                  <ScaleButton style={[styles.submitBtn, {marginTop: 16}]} onPress={async () => {
-                    Keyboard.dismiss();
-                    
-                    if (adminFailedAttempts >= 4) {
-                      Alert.alert('Account Locked', 'Contact admin for this pin.');
-                      return;
-                    }
-
-                    const handleFailure = () => {
-                      const newAttempts = adminFailedAttempts + 1;
-                      setAdminFailedAttempts(newAttempts);
-                      if (newAttempts >= 4) {
-                        Alert.alert('Account Locked', 'Contact admin for this pin.');
-                      } else {
-                        Alert.alert('Access Denied', `Incorrect PIN. ${4 - newAttempts} attempts remaining.`);
-                      }
-                    };
-
-                    try {
-                      const adminDoc = await getDoc(doc(db, "config", "admin"));
-                      const actualPin = adminDoc.exists() && adminDoc.data().pin ? adminDoc.data().pin : '1234';
-                      
-                      if (adminPin === actualPin) {
-                        setAdminPin('');
-                        setAdminFailedAttempts(0);
-                        setCurrentScreen('ADMIN_DASHBOARD');
-                      } else {
-                        handleFailure();
-                      }
-                    } catch (error) {
-                      console.log("Error fetching PIN:", error);
-                      if (adminPin === '1234') {
-                        setAdminPin('');
-                        setAdminFailedAttempts(0);
-                        setCurrentScreen('ADMIN_DASHBOARD');
-                      } else {
-                        handleFailure();
-                      }
-                    }
-                  }}>
-                    <Text style={styles.submitBtnText}>Verify Identity</Text>
-                  </ScaleButton>
-                </View>
-              </FadeInView>
-            </KeyboardAvoidingView>
-          </TouchableWithoutFeedback>
-        </SafeAreaView>
-      )}
-
-      {/* SCREEN 8: ADMIN DASHBOARD */}
-      {currentScreen === 'ADMIN_DASHBOARD' && (
-        <SafeAreaView style={{flex: 1, backgroundColor: Colors.bg}}>
-          <View style={styles.dashboardHeader}>
-            <TouchableOpacity 
-              onPress={() => setCurrentScreen('ADMIN_SPLASH')} 
-              style={[styles.headerBackBtn, { marginRight: 8 }]}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            >
-              <Feather name="arrow-left" size={22} color={Colors.primary} />
-            </TouchableOpacity>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.dashboardGreeting}>Command Center</Text>
-              <Text style={styles.dashboardDate}>Managing {mockBookings.length} Bookings & {adsList.length} Ads</Text>
-            </View>
-            <Pressable onPress={() => setCurrentScreen('SPLASH')} hitSlop={10}>
-              <View style={styles.avatar}><MaterialCommunityIcons name="logout" size={20} color="#FFF" /></View>
-            </Pressable>
-          </View>
-
-          <View style={{paddingHorizontal: 24, paddingBottom: 16, flexDirection: 'row'}}>
-            <Pressable onPress={() => setAdminTab('BOOKINGS')} style={[styles.tabBtn, adminTab === 'BOOKINGS' && styles.tabBtnActive]}>
-              <Text style={[styles.tabBtnText, adminTab === 'BOOKINGS' && styles.tabBtnTextActive]}>Bookings</Text>
-            </Pressable>
-            <Pressable onPress={() => setAdminTab('ADS')} style={[styles.tabBtn, adminTab === 'ADS' && styles.tabBtnActive]}>
-              <Text style={[styles.tabBtnText, adminTab === 'ADS' && styles.tabBtnTextActive]}>Ad Panel</Text>
-            </Pressable>
-          </View>
-
-          {adminTab === 'BOOKINGS' ? (
-          <>
-            <View style={{paddingHorizontal: 24, paddingBottom: 16}}>
-              <Text style={[styles.inputLabel, {marginBottom: 8}]}>FILTER BY BRANCH</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                {['All', 'Madhapur', 'Dilshuknagar', 'B.N reddy nagar', 'JNTU'].map((b) => (
-                  <Pressable key={b} onPress={() => setAdminFilterBranch(b)} style={[styles.filterChip, adminFilterBranch === b && styles.filterChipActive]}>
-                    <Text style={[styles.filterChipText, adminFilterBranch === b && styles.filterChipTextActive]}>{b}</Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-            </View>
-
-          <View style={{paddingHorizontal: 24, paddingBottom: 16, flexDirection: 'row', alignItems: 'center'}}>
-            <View style={{flex: 1, marginRight: 12}}>
-              <PremiumInput 
-                icon="magnify" 
-                placeholder="Search by Car Plate or Phone..." 
-                value={dashboardSearch} 
-                onChangeText={setDashboardSearch} 
-              />
-            </View>
-            <Pressable 
-              onPress={() => adminFilterDate ? setAdminFilterDate(null) : setPickerConfig({ visible: true, mode: 'date', field: 'adminFilterDate' })} 
-              style={{ backgroundColor: adminFilterDate ? Colors.primary : Colors.cardBg, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: adminFilterDate ? Colors.primary : Colors.border, justifyContent: 'center', alignItems: 'center', height: 56 }}
-            >
-              <Feather name={adminFilterDate ? "x" : "calendar"} size={20} color={adminFilterDate ? "#FFF" : Colors.darkText} />
-            </Pressable>
-          </View>
-          {adminFilterDate && (
-            <View style={{paddingHorizontal: 24, paddingBottom: 16}}>
-              <Text style={{color: Colors.primary, fontWeight: '600'}}>Filtering by Schedule Date: {formatDate(adminFilterDate)}</Text>
-            </View>
-          )}
-
-          <ScrollView contentContainerStyle={{padding: 24, paddingTop: 0}}>
-            {mockBookings.filter(b => {
-                const matchBranch = adminFilterBranch === 'All' || b.branch === adminFilterBranch;
-                const matchSearch = !dashboardSearch || b.form.carPlate.toLowerCase().includes(dashboardSearch.toLowerCase()) || b.form.phone.includes(dashboardSearch);
-                const matchDate = !adminFilterDate || (
-                  b.form.startDate.getDate() === adminFilterDate.getDate() &&
-                  b.form.startDate.getMonth() === adminFilterDate.getMonth() &&
-                  b.form.startDate.getFullYear() === adminFilterDate.getFullYear()
-                );
-                return matchBranch && matchSearch && matchDate;
-              }).length === 0 ? (
-                <View style={styles.emptyTripCard}>
-                  <MaterialCommunityIcons name="clipboard-text-off-outline" size={32} color={Colors.lightText} style={{marginBottom: 12}} />
-                  <Text style={styles.emptyTripText}>No bookings found.</Text>
-                </View>
-              ) : (
-                mockBookings.filter(b => {
-                  const matchBranch = adminFilterBranch === 'All' || b.branch === adminFilterBranch;
-                  const matchSearch = !dashboardSearch || b.form.carPlate.toLowerCase().includes(dashboardSearch.toLowerCase()) || b.form.phone.includes(dashboardSearch);
-                  const matchDate = !adminFilterDate || (
-                    b.form.startDate.getDate() === adminFilterDate.getDate() &&
-                    b.form.startDate.getMonth() === adminFilterDate.getMonth() &&
-                    b.form.startDate.getFullYear() === adminFilterDate.getFullYear()
-                  );
-                  return matchBranch && matchSearch && matchDate;
-                }).map((booking, idx) => (
-                  <FadeInView key={booking.id} delay={idx * 50}>
-                    <Pressable onPress={() => setSelectedAdminBooking(booking)}>
-                      <View style={styles.adminBookingCard}>
-                        <View style={styles.adminBookingHeader}>
-                          <View style={{flexDirection: 'row', alignItems: 'center', flex: 1, paddingRight: 8}}>
-                            <MaterialCommunityIcons name="account-circle" size={20} color={Colors.primary} style={{marginRight: 8}}/>
-                            <Text style={styles.adminName} numberOfLines={1}>{booking.form.fullName}</Text>
-                          </View>
-                          <View style={{flexDirection: 'row', alignItems: 'center'}}>
-                            <View style={styles.adminBranchBadge}>
-                              <Text style={styles.adminBranchText}>{booking.branch}</Text>
-                            </View>
-                            <Pressable onPress={() => handleDeleteBooking(booking.id)} hitSlop={15} style={{marginLeft: 12, padding: 8}}>
-                              <Feather name="trash-2" size={22} color={Colors.red} />
-                            </Pressable>
-                          </View>
-                        </View>
-                      
-                      <View style={styles.adminDetailsRow}>
-                        <View style={styles.adminDetailItem}>
-                          <Text style={styles.adminDetailLabel}>VEHICLE</Text>
-                          <Text style={styles.adminDetailValue}>{booking.form.carName}</Text>
-                          <Text style={styles.adminDetailSub}>{booking.form.carPlate}</Text>
-                        </View>
-                        <View style={styles.adminDetailItem}>
-                          <Text style={styles.adminDetailLabel}>SCHEDULE</Text>
-                          <Text style={styles.adminDetailValue}>{formatDate(booking.form.startDate)}</Text>
-                          <Text style={styles.adminDetailSub}>{formatTime(booking.form.startTime)}</Text>
-                        </View>
-                      </View>
-
-                      <View style={styles.adminContactRow}>
-                        <MaterialCommunityIcons name="phone" size={16} color={Colors.lightText} />
-                        <Text style={styles.adminContactText}>{booking.form.phone}</Text>
-                      </View>
-                      </View>
-                    </Pressable>
-                  </FadeInView>
-                ))
-              )
-            }
-          </ScrollView>
-          </>
-          ) : (
-          <ScrollView contentContainerStyle={{padding: 24, paddingTop: 0}}>
-            <View style={styles.adUploadCard}>
-              <Text style={styles.sectionTitle}>Create New Ad</Text>
-              
-              <Pressable onPress={pickAdImage} style={styles.imagePickerBtn}>
-                {newAd.imageUri ? (
-                  <View style={styles.selectedImagePreview}>
-                    <Text style={{color: Colors.green, fontWeight: '700'}}><Feather name="check" size={16} /> Image Selected</Text>
-                  </View>
-                ) : (
-                  <View style={{alignItems: 'center'}}>
-                    <Feather name="image" size={24} color={Colors.primary} style={{marginBottom: 8}} />
-                    <Text style={{color: Colors.primary, fontWeight: '600'}}>Select Ad Image</Text>
-                    <Text style={{color: Colors.lightText, fontSize: 12, marginTop: 4}}>Recommended: 16:9 or 1:1 Aspect Ratio</Text>
-                  </View>
-                )}
-              </Pressable>
-              
-              <PremiumInput label="Target URL (Optional)" icon="link" placeholder="https://..." value={newAd.targetUrl} onChangeText={(t: string) => setNewAd({...newAd, targetUrl: t})} />
-              
-              <ScaleButton style={styles.checkboxRow} onPress={() => setNewAd({...newAd, isUnlimited: !newAd.isUnlimited})}>
-                <View style={[styles.checkbox, newAd.isUnlimited && styles.checkboxActive]}>
-                  {newAd.isUnlimited && <Feather name="check" size={12} color="#FFF" />}
-                </View>
-                <Text style={styles.checkboxText}>Unlimited Time (Always Active)</Text>
-              </ScaleButton>
-
-              {!newAd.isUnlimited && (
-                <View style={{flexDirection: 'row', justifyContent: 'space-between', marginBottom: 24}}>
-                  <Pressable style={{flex: 1, marginRight: 8}} onPress={() => openPicker('adStartTime', 'date')}>
-                    <PremiumInput label="Start Date" icon="calendar" value={formatDate(newAd.startTime)} editable={false} />
-                  </Pressable>
-                  <Pressable style={{flex: 1, marginLeft: 8}} onPress={() => openPicker('adEndTime', 'date')}>
-                    <PremiumInput label="End Date" icon="calendar" value={formatDate(newAd.endTime)} editable={false} />
-                  </Pressable>
-                </View>
-              )}
-
-              <ScaleButton style={styles.submitBtn} onPress={handleUploadAd} disabled={isUploadingAd}>
-                <Text style={styles.submitBtnText}>{isUploadingAd ? 'Uploading...' : 'Upload Ad'}</Text>
-                {!isUploadingAd && <Feather name="upload" size={20} color="#FFF" />}
-              </ScaleButton>
-            </View>
-
-            <Text style={[styles.sectionTitle, {marginTop: 32}]}>Manage Ads</Text>
-            {adsList.length === 0 ? (
-              <View style={styles.emptyTripCard}>
-                <MaterialCommunityIcons name="image-off-outline" size={32} color={Colors.lightText} style={{marginBottom: 12}} />
-                <Text style={styles.emptyTripText}>No ads configured.</Text>
-              </View>
-            ) : (
-              adsList.map((ad, idx) => (
-                <View key={ad.id} style={styles.adListItemCard}>
-                  <View style={{flexDirection: 'row', alignItems: 'center', marginBottom: 12}}>
-                    <View style={{width: 80, height: 45, backgroundColor: Colors.inputBg, borderRadius: 8, overflow: 'hidden', marginRight: 16}}>
-                      <ImageBackground source={{uri: ad.imageUrl}} style={{width: '100%', height: '100%'}} resizeMode="cover" />
-                    </View>
-                    <View style={{flex: 1}}>
-                      <Text style={{fontWeight: '700', color: Colors.darkText, marginBottom: 4}} numberOfLines={1}>{ad.targetUrl || 'No Link'}</Text>
-                      <Text style={{fontSize: 12, color: Colors.lightText}}>
-                        {ad.isUnlimited ? 'Unlimited Time' : `${new Date(ad.startTime!).toLocaleDateString()} - ${new Date(ad.endTime!).toLocaleDateString()}`}
-                      </Text>
-                    </View>
-                  </View>
-                  
-                  <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: 12}}>
-                    <Pressable onPress={() => toggleAdStatus(ad.id, ad.isActive)} style={{flexDirection: 'row', alignItems: 'center'}}>
-                      <View style={[styles.statusDot, ad.isActive ? {backgroundColor: Colors.green} : {backgroundColor: Colors.lightText}]} />
-                      <Text style={{fontSize: 14, fontWeight: '600', color: ad.isActive ? Colors.green : Colors.lightText, marginLeft: 8}}>{ad.isActive ? 'Active' : 'Disabled'}</Text>
-                    </Pressable>
-                    <Pressable onPress={() => handleDeleteAd(ad.id, ad.storagePath)} style={{padding: 8}}>
-                      <Feather name="trash-2" size={20} color={Colors.red} />
-                    </Pressable>
-                  </View>
-                </View>
-              ))
-            )}
-          </ScrollView>
-          )}
-        </SafeAreaView>
-      )}
-
-      {/* ADMIN DETAILS & DIRECTORY MODAL */}
-      {selectedAdminBooking && (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 24, zIndex: 1000 }]}>
-          <View style={{ backgroundColor: '#FFF', borderRadius: 24, maxHeight: '90%', flex: 1, padding: 24 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>Booking Verification</Text>
-              <Pressable onPress={() => { setSelectedAdminBooking(null); setContactSearch(''); setShowContactsDir(false); }}>
-                <Feather name="x" size={24} color={Colors.lightText} />
-              </Pressable>
-            </View>
-            
-            <ScrollView showsVerticalScrollIndicator={false}>
-              <View style={{ backgroundColor: Colors.inputBg, padding: 16, borderRadius: 16, marginBottom: 16 }}>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: Colors.darkText, marginBottom: 4 }}>{selectedAdminBooking.form.fullName}</Text>
-                <Text style={{ fontSize: 13, color: Colors.lightText, marginBottom: 2 }}>Vehicle: {selectedAdminBooking.form.carName} ({selectedAdminBooking.form.carPlate})</Text>
-                <Text style={{ fontSize: 13, color: Colors.lightText, marginBottom: 2 }}>Phone: {selectedAdminBooking.form.phone}</Text>
-                <Text style={{ fontSize: 13, color: Colors.lightText, marginBottom: 2 }}>Aadhaar: {selectedAdminBooking.form.aadhar}</Text>
-                <Text style={{ fontSize: 13, color: Colors.lightText, marginBottom: 2 }}>License: {selectedAdminBooking.form.license}</Text>
-                <Text style={{ fontSize: 13, color: Colors.lightText, marginBottom: 2 }}>Hub: {selectedAdminBooking.branch}</Text>
-                <Text style={{ fontSize: 13, color: Colors.primary, fontWeight: '600', marginTop: 4 }}>Emergency Reference: {selectedAdminBooking.form.emergencyContact || 'Direct Contact'}</Text>
-              </View>
-
-              <Pressable onPress={() => setShowContactsDir(!showContactsDir)} style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: Colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: Colors.primary }}>Emergency Directory ({selectedAdminBooking.deviceContacts?.length || 0})</Text>
-                <Feather name={showContactsDir ? "chevron-up" : "chevron-down"} size={16} color={Colors.lightText} />
-              </Pressable>
-
-              {showContactsDir && (
-                <View style={{ marginTop: 8 }}>
-                  <View style={{ marginBottom: 12 }}>
-                    <PremiumInput 
-                      icon="magnify" 
-                      placeholder="Search..." 
-                      value={contactSearch} 
-                      onChangeText={setContactSearch} 
-                    />
-                  </View>
-                  {(selectedAdminBooking.deviceContacts || []).filter((c: any) => 
-                    !contactSearch || 
-                    c.name?.toLowerCase().includes(contactSearch.toLowerCase()) || 
-                    c.phoneNumbers?.some((p: any) => p.number.includes(contactSearch))
-                  ).map((c: any, i: number) => (
-                    <View key={i} style={{ borderBottomWidth: 1, borderBottomColor: Colors.border, paddingVertical: 10 }}>
-                      <Text style={{ fontSize: 15, fontWeight: '600', color: Colors.darkText, marginBottom: 2 }}>{c.name}</Text>
-                      {c.phoneNumbers && c.phoneNumbers.map((p: any, j: number) => (
-                        <Text key={j} style={{ fontSize: 13, color: Colors.lightText }}>{p.number}</Text>
-                      ))}
-                    </View>
-                  ))}
-                </View>
-              )}
-            </ScrollView>
-          </View>
-        </View>
-      )}
-
       {/* AD INTERSTITIAL MODAL */}
       {showAdModal && (
         <View style={[StyleSheet.absoluteFill, { zIndex: 9999, elevation: 9999 }]}>
@@ -1288,9 +738,6 @@ export default function App() {
           )}
           <DateTimePicker
             value={
-              pickerConfig.field === 'adminFilterDate' ? (adminFilterDate || new Date()) :
-              pickerConfig.field === 'adStartTime' ? newAd.startTime :
-              pickerConfig.field === 'adEndTime' ? newAd.endTime :
               (form[pickerConfig.field as keyof typeof form] as Date || new Date())
             }
             mode={pickerConfig.mode}
@@ -1543,38 +990,6 @@ const styles = StyleSheet.create({
   iosPickerContainer: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: '#FFF', zIndex: 100, borderTopWidth: 1, borderTopColor: Colors.border },
   iosDoneBtn: { padding: 16, alignItems: 'flex-end', backgroundColor: Colors.inputBg, borderBottomWidth: 1, borderBottomColor: Colors.border },
   iosDoneText: { color: Colors.primary, fontWeight: '700', fontSize: 17 },
-
-  // Admin Dashboard
-  logoCircle: { width: 80, height: 80, borderRadius: 40, backgroundColor: Colors.cardBg, justifyContent: 'center', alignItems: 'center', shadowColor: '#94A3B8', shadowOpacity: 0.1, shadowRadius: 20, elevation: 4, marginBottom: 20 },
-  filterChip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: Colors.inputBg, marginRight: 12, borderWidth: 1, borderColor: Colors.border },
-  filterChipActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  filterChipText: { fontSize: 13, fontWeight: '700', color: Colors.lightText },
-  filterChipTextActive: { color: '#FFF' },
-  adminBookingCard: { backgroundColor: Colors.cardBg, borderRadius: 20, padding: 20, marginBottom: 16, borderWidth: 1, borderColor: Colors.border, shadowColor: '#94A3B8', shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
-  adminBookingHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: Colors.border },
-  adminName: { fontSize: 17, fontWeight: '800', color: Colors.darkText },
-  adminBranchBadge: { backgroundColor: '#E0F2FE', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
-  adminBranchText: { fontSize: 11, fontWeight: '800', color: '#0284C7', textTransform: 'uppercase' },
-  adminDetailsRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
-  adminDetailItem: { flex: 1 },
-  adminDetailLabel: { fontSize: 10, fontWeight: '800', color: Colors.lightText, letterSpacing: 1, marginBottom: 4 },
-  adminDetailValue: { fontSize: 15, fontWeight: '700', color: Colors.darkText },
-  adminDetailSub: { fontSize: 13, color: Colors.primary, fontWeight: '600', marginTop: 2 },
-  adminContactRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.inputBg, padding: 12, borderRadius: 12 },
-  adminContactText: { fontSize: 14, fontWeight: '600', color: Colors.darkText, marginLeft: 8 },
-
-  // Tabs
-  tabBtn: { flex: 1, paddingVertical: 12, alignItems: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
-  tabBtnActive: { borderBottomColor: Colors.primary },
-  tabBtnText: { fontSize: 15, fontWeight: '700', color: Colors.lightText },
-  tabBtnTextActive: { color: Colors.primary },
-
-  // Admin Ads
-  adUploadCard: { backgroundColor: Colors.cardBg, borderRadius: 24, padding: 24, shadowColor: '#94A3B8', shadowOpacity: 0.05, shadowRadius: 10, elevation: 2 },
-  imagePickerBtn: { width: '100%', height: 120, backgroundColor: Colors.inputBg, borderRadius: 16, borderWidth: 1, borderColor: Colors.border, borderStyle: 'dashed', justifyContent: 'center', alignItems: 'center', marginBottom: 24 },
-  selectedImagePreview: { backgroundColor: '#D1FAE5', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },
-  adListItemCard: { backgroundColor: Colors.cardBg, borderRadius: 20, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: Colors.border, shadowColor: '#94A3B8', shadowOpacity: 0.05, shadowRadius: 10, elevation: 2 },
-  statusDot: { width: 10, height: 10, borderRadius: 5 },
 
   // Ad Modal
   adModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center' },
