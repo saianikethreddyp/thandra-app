@@ -12,9 +12,7 @@
       "bundleIdentifier": "com.thandracars.selfdrive",
       "buildNumber": "3",
       "infoPlist": {
-        "NSContactsUsageDescription": "Thandra requires access to contacts to allow selecting emergency contact references for vehicle booking safety.",
-        "NSPhotoLibraryUsageDescription": "Thandra requires access to your photo library to select ad images and verification documents.",
-        "NSCameraUsageDescription": "Thandra requires camera access to capture vehicle condition and verification documents."
+        "NSContactsUsageDescription": "Thandra requires access to contacts to allow selecting emergency contact references for vehicle booking safety."
       }
     },
     "android": {

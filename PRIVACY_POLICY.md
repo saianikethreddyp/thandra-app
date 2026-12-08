@@ -57,7 +57,7 @@ Your data is transmitted securely using industry-standard SSL/TLS encryption. Al
 
 We may share necessary data with trusted service providers strictly to perform functions on our behalf:
 * **Cloud Infrastructure**: Google Firebase (Authentication, Cloud Firestore, and Cloud Storage).
-* **Image Hosting**: ImgBB API (for promotional ad banners and vehicle imagery).
+* **Image Hosting**: ImgBB API (hosts promotional ad banners shown in the app).
 * **Legal Authorities**: Law enforcement or government regulatory agencies solely when legally mandated under court order or criminal investigation involving vehicle misuse.
 
 ---
