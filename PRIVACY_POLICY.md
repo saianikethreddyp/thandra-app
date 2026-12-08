@@ -2,7 +2,7 @@
 
 **Application**: Thandra Self Drive Cars (`com.thandracars.selfdrive`)  
 **Live Policy URL**: [https://saianikethreddyp.github.io/thandra-app/privacy-policy.html](https://saianikethreddyp.github.io/thandra-app/privacy-policy.html)  
-**Last Updated**: October 28, 2026  
+**Last Updated**: December 8, 2026  
 **Support Email**: [thandrasselfdrivebnreddy11@gmail.com](mailto:thandrasselfdrivebnreddy11@gmail.com)  
 
 ---
@@ -17,17 +17,14 @@ To provide self-drive car reservations, vehicle security, and rental verificatio
 
 ### A. Personal Identity & Contact Information
 * **Full Name, Phone Number, and Permanent Residential Address**: For customer profile and booking coordination.
-* **Emergency Reference Contacts**: Name and phone number of close personal references (such as family members, employer, or emergency contacts) provided during booking or finance processing.
+* **Emergency Reference Contacts**: Name and phone number of close personal references (such as family members, employer, or emergency contacts) provided during booking.
 
 ### B. Government-Issued Identity & Driving Endorsements
 * **Driving License Number**: To cross-verify eligibility to operate motor vehicles under applicable transport laws.
-* **Aadhaar & PAN Numbers**: For legal identity verification, rental contract formation, and Zero-Damage Escrow authorization.
+* **Aadhaar Number**: For legal identity verification, rental contract formation, and Zero-Damage Escrow authorization.
 
 ### C. Reservation & Vehicle Itinerary Data
 * Vehicle model, registration number, pickup hub/branch, destination details, pickup date/time, and return schedule.
-
-### D. Finance & Payment Assistance Inquiries (Where Applicable)
-* Loan reference numbers, financing banking partners, and product application values submitted for rental financing inquiries.
 
 ---
 
@@ -42,7 +39,7 @@ With your explicit permission, contact information is processed securely to veri
 ## 3. How We Use Your Information
 
 We use the data collected strictly for legitimate business and operational purposes:
-* To process, confirm, and manage vehicle reservations and financing requests.
+* To process, confirm, and manage vehicle reservations.
 * To verify driving eligibility and prevent unauthorized vehicle use or rental fraud.
 * To coordinate vehicle handovers and customer support at designated branch hubs.
 * To contact designated emergency references in the event of an accident, road breakdown, or vehicle security incident.

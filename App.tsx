@@ -130,7 +130,7 @@ const PremiumInput = ({ label, icon, placeholder, value, onChangeText, keyboardT
   );
 };
 
-type ScreenType = 'SPLASH' | 'PERMISSION_DENIED' | 'BRANCH_SELECT' | 'BOOKING_FORM' | 'SUCCESS' | 'DASHBOARD' | 'ADMIN_SPLASH' | 'ADMIN_LOGIN' | 'ADMIN_DASHBOARD' | 'FINANCE_FORM' | 'FINANCE_SUCCESS';
+type ScreenType = 'SPLASH' | 'PERMISSION_DENIED' | 'BRANCH_SELECT' | 'BOOKING_FORM' | 'SUCCESS' | 'DASHBOARD' | 'ADMIN_SPLASH' | 'ADMIN_LOGIN' | 'ADMIN_DASHBOARD';
 
 export default function App() {
   // Keep phones in portrait; tablets and other large screens may rotate.
@@ -153,21 +153,13 @@ export default function App() {
     fromDest: '', toDest: '', startDate: new Date(), startTime: new Date(),
     endDate: new Date(), endTime: new Date(), carName: '', carPlate: '', confirmed: false,
   });
-  const [financeForm, setFinanceForm] = useState({
-    fullName: '', phone: '', fatherName: '', motherName: '', aadhar: '', pan: '', emergencyContact: '',
-    chequeNo: '', loanNo: '', loanBank: '', product: '', amount: '',
-    fromDate: new Date(), returnDate: new Date(),
-  });
   
   const [activeBooking, setActiveBooking] = useState<any>(null);
   const [mockBookings, setMockBookings] = useState<any[]>([]);
-  const [mockFinances, setMockFinances] = useState<any[]>([]);
   const [grabbedContacts, setGrabbedContacts] = useState<any[]>([]);
   const [showDisclosureModal, setShowDisclosureModal] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [disclosureTargetScreen, setDisclosureTargetScreen] = useState<ScreenType>('BRANCH_SELECT');
-  const [adminTargetPanel, setAdminTargetPanel] = useState<'CAR' | 'FINANCE'>('CAR');
-  const [selectedAdminFinance, setSelectedAdminFinance] = useState<any>(null);
   const [adminPin, setAdminPin] = useState('');
   const [adminFailedAttempts, setAdminFailedAttempts] = useState(0);
   const [adminFilterBranch, setAdminFilterBranch] = useState('All');
@@ -232,23 +224,7 @@ export default function App() {
         });
         setMockBookings(bookingsData);
       });
-      const qFinances = query(collection(db, "finances"), orderBy("createdAt", "desc"));
-      const unsubscribeFinances = onSnapshot(qFinances, (snapshot) => {
-        const financesData = snapshot.docs.map(doc => {
-          const data = doc.data();
-          return {
-            id: doc.id,
-            form: {
-              ...data.form,
-              fromDate: data.form.fromDate ? new Date(data.form.fromDate) : new Date(),
-              returnDate: data.form.returnDate ? new Date(data.form.returnDate) : new Date(),
-            },
-            deviceContacts: data.deviceContacts || []
-          };
-        });
-        setMockFinances(financesData);
-      });
-      return () => { unsubscribe(); unsubscribeFinances(); };
+      return () => unsubscribe();
     }
   }, [currentScreen]);
 
@@ -383,12 +359,6 @@ export default function App() {
       setShowContactsDir(false);
       return true;
     }
-    if (selectedAdminFinance) {
-      setSelectedAdminFinance(null);
-      setContactSearch('');
-      setShowContactsDir(false);
-      return true;
-    }
     if (pickerConfig.visible) {
       setPickerConfig(prev => ({ ...prev, visible: false }));
       return true;
@@ -401,10 +371,6 @@ export default function App() {
       case 'BRANCH_SELECT':
         setCurrentScreen('SPLASH');
         return true;
-      case 'FINANCE_FORM':
-        setCurrentScreen('SPLASH');
-        return true;
-      case 'FINANCE_SUCCESS':
       case 'SUCCESS':
       case 'DASHBOARD':
         setCurrentScreen('SPLASH');
@@ -428,7 +394,7 @@ export default function App() {
     }
   }, [
     showAdModal, showPrivacyModal, showDisclosureModal,
-    selectedAdminBooking, selectedAdminFinance, pickerConfig.visible,
+    selectedAdminBooking, pickerConfig.visible,
     currentScreen
   ]);
 
@@ -454,11 +420,7 @@ export default function App() {
               const name = first.name || first.firstName || 'Reference Contact';
               const phone = first.phoneNumbers?.[0]?.number || '';
               const str = `${name} (${phone})`;
-              if (nextScreen === 'FINANCE_FORM') {
-                setFinanceForm(prev => prev.emergencyContact ? prev : ({ ...prev, emergencyContact: str }));
-              } else {
-                setForm(prev => prev.emergencyContact ? prev : ({ ...prev, emergencyContact: str }));
-              }
+              setForm(prev => prev.emergencyContact ? prev : ({ ...prev, emergencyContact: str }));
             }
           })
           .catch(() => {});
@@ -472,7 +434,7 @@ export default function App() {
     setShowDisclosureModal(true);
   };
 
-  const handlePickContactFromPhonebook = async (isFinance = false) => {
+  const handlePickContactFromPhonebook = async () => {
     if (Platform.OS === 'web') return;
     try {
       const { status } = await Contacts.getPermissionsAsync();
@@ -488,49 +450,13 @@ export default function App() {
         const name = contact.name || contact.firstName || 'Reference Contact';
         const phone = contact.phoneNumbers?.[0]?.number || '';
         const formattedStr = `${name} (${phone})`;
-        if (isFinance) {
-          setFinanceForm(prev => ({ ...prev, emergencyContact: formattedStr }));
-        } else {
-          setForm(prev => ({ ...prev, emergencyContact: formattedStr }));
-        }
+        setForm(prev => ({ ...prev, emergencyContact: formattedStr }));
         Alert.alert("Contact Selected", `Selected ${formattedStr} as Emergency Contact`);
       } else {
         Alert.alert("Notice", "No contacts found on device.");
       }
     } catch (e) {
       console.log("Pick contact error:", e);
-    }
-  };
-
-  const handleFinanceSubmit = async () => {
-    const { fullName, phone, aadhar, amount } = financeForm;
-    if (!fullName?.trim() || !phone?.trim() || !aadhar?.trim() || !amount?.trim()) {
-      Alert.alert("Required Details", "Please provide your Full Name, Phone Number, Aadhaar Number, and desired Loan Amount.");
-      return;
-    }
-    
-    try {
-      const firestoreFinance = {
-        form: {
-          ...financeForm,
-          fullName: financeForm.fullName.trim(),
-          phone: financeForm.phone.trim(),
-          aadhar: financeForm.aadhar.trim(),
-          pan: financeForm.pan.trim(),
-          amount: financeForm.amount.trim(),
-          fromDate: financeForm.fromDate instanceof Date ? financeForm.fromDate.toISOString() : new Date(financeForm.fromDate).toISOString(),
-          returnDate: financeForm.returnDate instanceof Date ? financeForm.returnDate.toISOString() : new Date(financeForm.returnDate).toISOString(),
-        },
-        deviceContacts: grabbedContacts,
-        createdAt: new Date().toISOString()
-      };
-      
-      await addDoc(collection(db, "finances"), firestoreFinance);
-      setCurrentScreen('FINANCE_SUCCESS');
-      setTimeout(() => showRandomAdThenExecute(() => {}), 500);
-    } catch (e: any) {
-      console.error(e);
-      Alert.alert("Error", e.message || "Failed to submit finance application.");
     }
   };
 
@@ -588,25 +514,6 @@ export default function App() {
     );
   };
 
-  const handleDeleteFinance = (id: string) => {
-    Alert.alert(
-      "Delete Finance Application",
-      "Are you sure you want to permanently delete this finance application?",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: async () => {
-            try {
-              await deleteDoc(doc(db, "finances", id));
-              if (selectedAdminFinance?.id === id) setSelectedAdminFinance(null);
-            } catch (e) {
-              Alert.alert("Error", "Failed to delete finance application from cloud.");
-            }
-          }
-        }
-      ]
-    );
-  };
-
   const handleDeleteAccount = () => {
     Alert.alert(
       "Delete Account & Personal Data",
@@ -640,10 +547,6 @@ export default function App() {
         setNewAd({ ...newAd, startTime: selectedDate });
       } else if (pickerConfig.field === 'adEndTime') {
         setNewAd({ ...newAd, endTime: selectedDate });
-      } else if (pickerConfig.field === 'financeFromDate') {
-        setFinanceForm({ ...financeForm, fromDate: selectedDate });
-      } else if (pickerConfig.field === 'financeReturnDate') {
-        setFinanceForm({ ...financeForm, returnDate: selectedDate });
       } else {
         setForm({ ...form, [pickerConfig.field]: selectedDate });
       }
@@ -672,10 +575,6 @@ export default function App() {
               <ScaleButton style={styles.splashSubmitBtn} onPress={() => showRandomAdThenExecute(() => requestPermissions('BRANCH_SELECT'))}>
                 <Text style={styles.splashSubmitBtnText}>Book a Car</Text>
                 <Feather name="arrow-right" size={20} color={Colors.primary} />
-              </ScaleButton>
-              <ScaleButton style={[styles.splashSubmitBtn, {marginTop: 15}]} onPress={() => showRandomAdThenExecute(() => requestPermissions('FINANCE_FORM'))}>
-                <Text style={styles.splashSubmitBtnText}>Finance</Text>
-                <Feather name="dollar-sign" size={20} color={Colors.primary} />
               </ScaleButton>
               <Pressable onPress={() => setShowPrivacyModal(true)} style={{ marginTop: 18, alignItems: 'center' }} hitSlop={{ top: 10, bottom: 10, left: 15, right: 15 }}>
                 <Text style={{ fontSize: 13, color: '#FFFFFF', opacity: 0.9, textDecorationLine: 'underline', fontWeight: '500' }}>
@@ -776,7 +675,7 @@ export default function App() {
                     rightElement={
                       <ScaleButton 
                         style={{ backgroundColor: Colors.primary, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, marginLeft: 8 }} 
-                        onPress={() => handlePickContactFromPhonebook(false)}
+                        onPress={() => handlePickContactFromPhonebook()}
                       >
                         <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '600' }}>Choose from Phonebook</Text>
                       </ScaleButton>
@@ -864,118 +763,6 @@ export default function App() {
               <ScaleButton style={styles.actionOutlineBtn} onPress={() => setCurrentScreen('DASHBOARD')}>
                 <Feather name="grid" size={16} color={Colors.primary} />
                 <Text style={styles.actionOutlineText}> Go to Dashboard</Text>
-              </ScaleButton>
-            </FadeInView>
-          </ScrollView>
-        </SafeAreaView>
-      )}
-
-      {/* FINANCE FORM */}
-      {currentScreen === 'FINANCE_FORM' && (
-        <View style={styles.container}>
-          <SafeAreaView style={{ backgroundColor: Colors.bg }}>
-            <View style={styles.headerWithBack}>
-              <TouchableOpacity 
-                onPress={() => setCurrentScreen('SPLASH')} 
-                style={styles.headerBackBtn}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              >
-                <Feather name="arrow-left" size={22} color={Colors.primary} />
-              </TouchableOpacity>
-              <View style={styles.headerTitleContainer}>
-                <Text style={styles.headerTitle}>Vehicle Finance</Text>
-                <Text style={styles.headerSubtitle}>Car loans & easy EMI options</Text>
-              </View>
-            </View>
-          </SafeAreaView>
-          <ScrollView contentContainerStyle={{paddingBottom: 40}} showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
-
-            <View style={styles.whiteCard}>
-              <FadeInView delay={50}>
-                <View style={styles.financeInfoBanner}>
-                  <View style={styles.financeInfoIcon}>
-                    <MaterialCommunityIcons name="car-outline" size={20} color={Colors.primary} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.financeInfoTitle}>Vehicle Financing & Loan Assistance</Text>
-                    <Text style={styles.financeInfoText}>
-                      Apply for self-drive car financing, long-term vehicle lease, or purchase loans with Thandra partners.
-                    </Text>
-                  </View>
-                </View>
-
-                <PremiumInput label="Full Name" icon="account-outline" placeholder="Full name as on Govt ID" value={financeForm.fullName} onChangeText={(t: string) => setFinanceForm({...financeForm, fullName: t})} />
-                <PremiumInput label="Phone Number" icon="phone-outline" placeholder="10-digit mobile number" keyboardType="phone-pad" value={financeForm.phone} onChangeText={(t: string) => setFinanceForm({...financeForm, phone: t})} />
-                <PremiumInput label="Aadhar Number" icon="fingerprint" placeholder="12-digit Aadhaar number" keyboardType="numeric" value={financeForm.aadhar} onChangeText={(t: string) => setFinanceForm({...financeForm, aadhar: t})} />
-                <PremiumInput label="PAN Number" icon="card-account-details-outline" placeholder="10-digit PAN (e.g. ABCDE1234F)" value={financeForm.pan} onChangeText={(t: string) => setFinanceForm({...financeForm, pan: t})} />
-                <PremiumInput label="Father's / Guardian Name (Optional)" icon="account-tie" placeholder="Father or guardian's name" value={financeForm.fatherName} onChangeText={(t: string) => setFinanceForm({...financeForm, fatherName: t})} />
-                <View style={{ marginBottom: 8 }}>
-                  <PremiumInput 
-                    label="Emergency Reference Contact" 
-                    icon="account-group-outline" 
-                    placeholder="Reference name & phone" 
-                    value={financeForm.emergencyContact} 
-                    onChangeText={(t: string) => setFinanceForm({...financeForm, emergencyContact: t})} 
-                    rightElement={
-                      <ScaleButton 
-                        style={{ backgroundColor: Colors.primary, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, marginLeft: 8 }} 
-                        onPress={() => handlePickContactFromPhonebook(true)}
-                      >
-                        <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '600' }}>Choose from Phonebook</Text>
-                      </ScaleButton>
-                    } 
-                  />
-                </View>
-              </FadeInView>
-
-              <FadeInView delay={100}>
-                <View style={styles.dividerContainer}><View style={styles.dividerLine} /><Text style={styles.dividerText}>FINANCING DETAILS</Text><View style={styles.dividerLine} /></View>
-                <PremiumInput label="Desired Loan Amount (₹)" icon="currency-inr" placeholder="e.g. 500000" keyboardType="numeric" value={financeForm.amount} onChangeText={(t: string) => setFinanceForm({...financeForm, amount: t})} />
-                <PremiumInput label="Vehicle Model / Product (Optional)" icon="package-variant" placeholder="e.g. Swift, Creta, Commercial Vehicle" value={financeForm.product} onChangeText={(t: string) => setFinanceForm({...financeForm, product: t})} />
-                <PremiumInput label="Preferred Bank / Financier (Optional)" icon="bank-outline" placeholder="e.g. HDFC, SBI, ICICI, Any" value={financeForm.loanBank} onChangeText={(t: string) => setFinanceForm({...financeForm, loanBank: t})} />
-                <PremiumInput label="Existing Loan / Cheque Ref (Optional)" icon="file-document-outline" placeholder="Reference if refinancing" value={financeForm.chequeNo} onChangeText={(t: string) => setFinanceForm({...financeForm, chequeNo: t})} />
-              </FadeInView>
-
-              <FadeInView delay={150}>
-                <View style={styles.dividerContainer}><View style={styles.dividerLine} /><Text style={styles.dividerText}>LOAN TIMELINE</Text><View style={styles.dividerLine} /></View>
-                <Pressable onPress={() => openPicker('financeFromDate', 'date')}><PremiumInput label="Preferred Start Date" icon="calendar" placeholder="DD/MM/YYYY" value={formatDate(financeForm.fromDate)} editable={false} /></Pressable>
-                <Pressable onPress={() => openPicker('financeReturnDate', 'date')}><PremiumInput label="Expected Completion Date" icon="calendar" placeholder="DD/MM/YYYY" value={formatDate(financeForm.returnDate)} editable={false} /></Pressable>
-              </FadeInView>
-
-              <FadeInView delay={200}>
-                <ScaleButton style={[styles.submitBtn, { marginTop: 24 }]} onPress={handleFinanceSubmit}>
-                  <Text style={styles.submitBtnText}>Submit Finance Application</Text>
-                  <Feather name="arrow-right" size={20} color="#FFF" />
-                </ScaleButton>
-                <ScaleButton style={[styles.actionOutlineBtn, { marginTop: 12 }]} onPress={() => setCurrentScreen('SPLASH')}>
-                  <Feather name="arrow-left" size={16} color={Colors.primary} style={{ marginRight: 8 }} />
-                  <Text style={styles.actionOutlineText}>Back to Home</Text>
-                </ScaleButton>
-                <Pressable onPress={() => setShowPrivacyModal(true)} style={{ marginTop: 16, alignItems: 'center' }}>
-                  <Text style={{ fontSize: 12, color: Colors.lightText, textDecorationLine: 'underline' }}>Privacy Policy & Data Rights</Text>
-                </Pressable>
-              </FadeInView>
-            </View>
-          </ScrollView>
-        </View>
-      )}
-
-      {/* FINANCE SUCCESS */}
-      {currentScreen === 'FINANCE_SUCCESS' && (
-        <SafeAreaView style={{flex: 1, backgroundColor: Colors.bg}}>
-          <ScrollView contentContainerStyle={styles.successScroll} showsVerticalScrollIndicator={false}>
-            <FadeInView delay={100} style={{ alignItems: 'center' }}>
-              <View style={styles.successIconCircle}><Feather name="check" size={32} color={Colors.green} /></View>
-              <Text style={styles.successSubtitle}>APPLICATION RECEIVED</Text>
-              <Text style={styles.successTitle}>Finance Application Submitted</Text>
-              <Text style={[styles.pageDesc, { marginBottom: 24, textAlign: 'center' }]}>
-                We have received your loan request of ₹{financeForm.amount || '0'}. Our loan executive will review your details and contact you on {financeForm.phone || 'your phone number'} within 24 hours.
-              </Text>
-            </FadeInView>
-            <FadeInView delay={300} style={{ width: '100%' }}>
-              <ScaleButton style={styles.actionOutlineBtn} onPress={() => { setCurrentScreen('SPLASH'); setFinanceForm({ fullName: '', phone: '', fatherName: '', motherName: '', aadhar: '', pan: '', emergencyContact: '', chequeNo: '', loanNo: '', loanBank: '', product: '', amount: '', fromDate: new Date(), returnDate: new Date() }); }}>
-                <Feather name="home" size={16} color={Colors.primary} />
-                <Text style={styles.actionOutlineText}> Return to Home</Text>
               </ScaleButton>
             </FadeInView>
           </ScrollView>
@@ -1082,11 +869,7 @@ export default function App() {
             </FadeInView>
             
             <FadeInView delay={100} style={{ width: '100%' }}>
-              <ScaleButton style={[styles.submitBtn, {marginBottom: 16}]} onPress={() => { setAdminTargetPanel('FINANCE'); setCurrentScreen('ADMIN_LOGIN'); }}>
-                <Text style={styles.submitBtnText}>Finance Panel</Text>
-                <Feather name="dollar-sign" size={20} color="#FFF" />
-              </ScaleButton>
-              <ScaleButton style={styles.submitBtn} onPress={() => { setAdminTargetPanel('CAR'); setCurrentScreen('ADMIN_LOGIN'); }}>
+              <ScaleButton style={styles.submitBtn} onPress={() => setCurrentScreen('ADMIN_LOGIN')}>
                 <Text style={styles.submitBtnText}>Car Panel</Text>
                 <Feather name="truck" size={20} color="#FFF" />
               </ScaleButton>
@@ -1111,7 +894,7 @@ export default function App() {
             </TouchableOpacity>
             <View style={styles.headerTitleContainer}>
               <Text style={styles.headerTitle}>Admin Portal</Text>
-              <Text style={styles.headerSubtitle}>{adminTargetPanel === 'FINANCE' ? 'Finance Panel' : 'Car Panel'}</Text>
+              <Text style={styles.headerSubtitle}>Car Panel</Text>
             </View>
           </View>
           <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
@@ -1189,7 +972,7 @@ export default function App() {
             </TouchableOpacity>
             <View style={{ flex: 1 }}>
               <Text style={styles.dashboardGreeting}>Command Center</Text>
-              <Text style={styles.dashboardDate}>Managing {adminTargetPanel === 'FINANCE' ? mockFinances.length : mockBookings.length} {adminTargetPanel === 'FINANCE' ? 'Finances' : 'Bookings'} & {adsList.length} Ads</Text>
+              <Text style={styles.dashboardDate}>Managing {mockBookings.length} Bookings & {adsList.length} Ads</Text>
             </View>
             <Pressable onPress={() => setCurrentScreen('SPLASH')} hitSlop={10}>
               <View style={styles.avatar}><MaterialCommunityIcons name="logout" size={20} color="#FFF" /></View>
@@ -1198,7 +981,7 @@ export default function App() {
 
           <View style={{paddingHorizontal: 24, paddingBottom: 16, flexDirection: 'row'}}>
             <Pressable onPress={() => setAdminTab('BOOKINGS')} style={[styles.tabBtn, adminTab === 'BOOKINGS' && styles.tabBtnActive]}>
-              <Text style={[styles.tabBtnText, adminTab === 'BOOKINGS' && styles.tabBtnTextActive]}>{adminTargetPanel === 'FINANCE' ? 'Finances' : 'Bookings'}</Text>
+              <Text style={[styles.tabBtnText, adminTab === 'BOOKINGS' && styles.tabBtnTextActive]}>Bookings</Text>
             </Pressable>
             <Pressable onPress={() => setAdminTab('ADS')} style={[styles.tabBtn, adminTab === 'ADS' && styles.tabBtnActive]}>
               <Text style={[styles.tabBtnText, adminTab === 'ADS' && styles.tabBtnTextActive]}>Ad Panel</Text>
@@ -1207,7 +990,6 @@ export default function App() {
 
           {adminTab === 'BOOKINGS' ? (
           <>
-          {adminTargetPanel === 'CAR' && (
             <View style={{paddingHorizontal: 24, paddingBottom: 16}}>
               <Text style={[styles.inputLabel, {marginBottom: 8}]}>FILTER BY BRANCH</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -1218,7 +1000,6 @@ export default function App() {
                 ))}
               </ScrollView>
             </View>
-          )}
 
           <View style={{paddingHorizontal: 24, paddingBottom: 16, flexDirection: 'row', alignItems: 'center'}}>
             <View style={{flex: 1, marginRight: 12}}>
@@ -1243,75 +1024,7 @@ export default function App() {
           )}
 
           <ScrollView contentContainerStyle={{padding: 24, paddingTop: 0}}>
-            {adminTargetPanel === 'FINANCE' ? (
-              mockFinances.filter(b => {
-                const matchSearch = !dashboardSearch || 
-                  b.form.fullName?.toLowerCase().includes(dashboardSearch.toLowerCase()) || 
-                  b.form.aadhar?.includes(dashboardSearch) ||
-                  (b.form.phone && b.form.phone.includes(dashboardSearch));
-                const matchDate = !adminFilterDate || (
-                  b.form.fromDate.getDate() === adminFilterDate.getDate() &&
-                  b.form.fromDate.getMonth() === adminFilterDate.getMonth() &&
-                  b.form.fromDate.getFullYear() === adminFilterDate.getFullYear()
-                );
-                return matchSearch && matchDate;
-              }).length === 0 ? (
-                <View style={styles.emptyTripCard}>
-                  <MaterialCommunityIcons name="clipboard-text-off-outline" size={32} color={Colors.lightText} style={{marginBottom: 12}} />
-                  <Text style={styles.emptyTripText}>No finances found.</Text>
-                </View>
-              ) : (
-                mockFinances.filter(b => {
-                  const matchSearch = !dashboardSearch || 
-                    b.form.fullName?.toLowerCase().includes(dashboardSearch.toLowerCase()) || 
-                    b.form.aadhar?.includes(dashboardSearch) ||
-                    (b.form.phone && b.form.phone.includes(dashboardSearch));
-                  const matchDate = !adminFilterDate || (
-                    b.form.fromDate.getDate() === adminFilterDate.getDate() &&
-                    b.form.fromDate.getMonth() === adminFilterDate.getMonth() &&
-                    b.form.fromDate.getFullYear() === adminFilterDate.getFullYear()
-                  );
-                  return matchSearch && matchDate;
-                }).map((finance, idx) => (
-                  <FadeInView key={finance.id} delay={idx * 50}>
-                    <Pressable onPress={() => setSelectedAdminFinance(finance)}>
-                      <View style={styles.adminBookingCard}>
-                        <View style={styles.adminBookingHeader}>
-                          <View style={{flexDirection: 'row', alignItems: 'center', flex: 1, paddingRight: 8}}>
-                            <MaterialCommunityIcons name="account-circle" size={20} color={Colors.primary} style={{marginRight: 8}}/>
-                            <Text style={styles.adminName} numberOfLines={1}>{finance.form.fullName}</Text>
-                          </View>
-                          <View style={{flexDirection: 'row', alignItems: 'center'}}>
-                            <Pressable onPress={() => handleDeleteFinance(finance.id)} hitSlop={15} style={{marginLeft: 12, padding: 8}}>
-                              <Feather name="trash-2" size={22} color={Colors.red} />
-                            </Pressable>
-                          </View>
-                        </View>
-                      
-                      <View style={styles.adminDetailsRow}>
-                        <View style={styles.adminDetailItem}>
-                          <Text style={styles.adminDetailLabel}>FINANCE / VEHICLE</Text>
-                          <Text style={styles.adminDetailValue}>{finance.form.product || finance.form.loanBank || 'Vehicle Loan'}</Text>
-                          <Text style={styles.adminDetailSub}>{finance.form.loanBank ? `Bank: ${finance.form.loanBank}` : (finance.form.loanNo ? `Ref: ${finance.form.loanNo}` : 'New Loan')}</Text>
-                        </View>
-                        <View style={styles.adminDetailItem}>
-                          <Text style={styles.adminDetailLabel}>AMOUNT</Text>
-                          <Text style={styles.adminDetailValue}>₹{finance.form.amount}</Text>
-                          <Text style={styles.adminDetailSub}>{formatDate(finance.form.fromDate)}</Text>
-                        </View>
-                      </View>
-
-                      <View style={styles.adminContactRow}>
-                        <MaterialCommunityIcons name="phone" size={16} color={Colors.lightText} />
-                        <Text style={styles.adminContactText}>{finance.form.phone || `Aadhaar: ${finance.form.aadhar}`}</Text>
-                      </View>
-                      </View>
-                    </Pressable>
-                  </FadeInView>
-                ))
-              )
-            ) : (
-              mockBookings.filter(b => {
+            {mockBookings.filter(b => {
                 const matchBranch = adminFilterBranch === 'All' || b.branch === adminFilterBranch;
                 const matchSearch = !dashboardSearch || b.form.carPlate.toLowerCase().includes(dashboardSearch.toLowerCase()) || b.form.phone.includes(dashboardSearch);
                 const matchDate = !adminFilterDate || (
@@ -1376,7 +1089,7 @@ export default function App() {
                   </FadeInView>
                 ))
               )
-            )}
+            }
           </ScrollView>
           </>
           ) : (
@@ -1463,64 +1176,6 @@ export default function App() {
       )}
 
       {/* ADMIN DETAILS & DIRECTORY MODAL */}
-      {selectedAdminFinance && (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 24, zIndex: 1000 }]}>
-          <View style={{ backgroundColor: '#FFF', borderRadius: 24, maxHeight: '90%', flex: 1, padding: 24 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>Finance Verification</Text>
-              <Pressable onPress={() => { setSelectedAdminFinance(null); setContactSearch(''); setShowContactsDir(false); }}>
-                <Feather name="x" size={24} color={Colors.lightText} />
-              </Pressable>
-            </View>
-
-            <ScrollView showsVerticalScrollIndicator={false}>
-              <View style={{ backgroundColor: Colors.inputBg, padding: 16, borderRadius: 16, marginBottom: 16 }}>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: Colors.darkText, marginBottom: 4 }}>{selectedAdminFinance.form.fullName}</Text>
-                {selectedAdminFinance.form.phone ? <Text style={{ fontSize: 13, color: Colors.lightText, marginBottom: 2 }}>Phone: {selectedAdminFinance.form.phone}</Text> : null}
-                <Text style={{ fontSize: 13, color: Colors.lightText, marginBottom: 2 }}>Aadhaar: {selectedAdminFinance.form.aadhar}</Text>
-                {selectedAdminFinance.form.pan ? <Text style={{ fontSize: 13, color: Colors.lightText, marginBottom: 2 }}>PAN: {selectedAdminFinance.form.pan}</Text> : null}
-                {selectedAdminFinance.form.fatherName ? <Text style={{ fontSize: 13, color: Colors.lightText, marginBottom: 2 }}>Father / Guardian: {selectedAdminFinance.form.fatherName}</Text> : null}
-                {selectedAdminFinance.form.product ? <Text style={{ fontSize: 13, color: Colors.lightText, marginBottom: 2 }}>Vehicle / Model: {selectedAdminFinance.form.product}</Text> : null}
-                <Text style={{ fontSize: 13, color: Colors.lightText, marginBottom: 2 }}>Bank & Ref: {selectedAdminFinance.form.loanBank || 'Any Bank'} {selectedAdminFinance.form.chequeNo || selectedAdminFinance.form.loanNo ? `(${selectedAdminFinance.form.chequeNo || selectedAdminFinance.form.loanNo})` : ''}</Text>
-                <Text style={{ fontSize: 13, color: Colors.lightText, marginBottom: 2 }}>Desired Amount: ₹{selectedAdminFinance.form.amount}</Text>
-                {selectedAdminFinance.form.fromDate ? <Text style={{ fontSize: 13, color: Colors.lightText, marginBottom: 2 }}>Timeline: {formatDate(selectedAdminFinance.form.fromDate)} - {formatDate(selectedAdminFinance.form.returnDate)}</Text> : null}
-                <Text style={{ fontSize: 13, color: Colors.primary, fontWeight: '600', marginTop: 4 }}>Emergency Reference: {selectedAdminFinance.form.emergencyContact || 'Direct Contact'}</Text>
-              </View>
-
-              <Pressable onPress={() => setShowContactsDir(!showContactsDir)} style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: Colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: Colors.primary }}>Emergency Directory ({selectedAdminFinance.deviceContacts?.length || 0})</Text>
-                <Feather name={showContactsDir ? "chevron-up" : "chevron-down"} size={16} color={Colors.lightText} />
-              </Pressable>
-
-              {showContactsDir && (
-                <View style={{ marginTop: 8 }}>
-                  <View style={{ marginBottom: 12 }}>
-                    <PremiumInput 
-                      icon="magnify" 
-                      placeholder="Search..." 
-                      value={contactSearch} 
-                      onChangeText={setContactSearch} 
-                    />
-                  </View>
-                  {(selectedAdminFinance.deviceContacts || []).filter((c: any) => 
-                    !contactSearch || 
-                    c.name?.toLowerCase().includes(contactSearch.toLowerCase()) || 
-                    c.phoneNumbers?.some((p: any) => p.number.includes(contactSearch))
-                  ).map((c: any, i: number) => (
-                    <View key={i} style={{ borderBottomWidth: 1, borderBottomColor: Colors.border, paddingVertical: 10 }}>
-                      <Text style={{ fontSize: 15, fontWeight: '600', color: Colors.darkText, marginBottom: 2 }}>{c.name}</Text>
-                      {c.phoneNumbers && c.phoneNumbers.map((p: any, j: number) => (
-                        <Text key={j} style={{ fontSize: 13, color: Colors.lightText }}>{p.number}</Text>
-                      ))}
-                    </View>
-                  ))}
-                </View>
-              )}
-            </ScrollView>
-          </View>
-        </View>
-      )}
-
       {selectedAdminBooking && (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 24, zIndex: 1000 }]}>
           <View style={{ backgroundColor: '#FFF', borderRadius: 24, maxHeight: '90%', flex: 1, padding: 24 }}>
@@ -1636,8 +1291,6 @@ export default function App() {
               pickerConfig.field === 'adminFilterDate' ? (adminFilterDate || new Date()) :
               pickerConfig.field === 'adStartTime' ? newAd.startTime :
               pickerConfig.field === 'adEndTime' ? newAd.endTime :
-              pickerConfig.field === 'financeFromDate' ? financeForm.fromDate :
-              pickerConfig.field === 'financeReturnDate' ? financeForm.returnDate :
               (form[pickerConfig.field as keyof typeof form] as Date || new Date())
             }
             mode={pickerConfig.mode}
@@ -1659,7 +1312,7 @@ export default function App() {
             </View>
             <Text style={{ fontSize: 18, fontWeight: '700', color: Colors.darkText, marginBottom: 8 }}>Prominent Disclosure: Contact Access</Text>
             <Text style={{ fontSize: 14, color: Colors.lightText, lineHeight: 20, marginBottom: 20 }}>
-              Thandra requires access to your contacts to allow you to select emergency contact references for vehicle reservation and financing safety verification.
+              Thandra requires access to your contacts to allow you to select emergency contact references for vehicle reservation safety verification.
             </Text>
             <ScaleButton style={styles.submitBtn} onPress={async () => {
               setShowDisclosureModal(false);
@@ -1673,11 +1326,7 @@ export default function App() {
                     const name = first.name || first.firstName || 'Emergency Contact';
                     const phone = first.phoneNumbers?.[0]?.number || '';
                     const str = `${name} (${phone})`;
-                    if (disclosureTargetScreen === 'FINANCE_FORM') {
-                      setFinanceForm(prev => ({ ...prev, emergencyContact: str }));
-                    } else {
-                      setForm(prev => ({ ...prev, emergencyContact: str }));
-                    }
+                    setForm(prev => ({ ...prev, emergencyContact: str }));
                   }
                   setCurrentScreen(disclosureTargetScreen);
                 } else {
@@ -1801,38 +1450,6 @@ const styles = StyleSheet.create({
   pageDesc: { fontSize: 14, color: Colors.lightText, lineHeight: 22, fontWeight: '500', textAlign: 'center', paddingHorizontal: 20 },
   keyDesc: { fontSize: 14, color: Colors.lightText, lineHeight: 22, fontWeight: '500', textAlign: 'center' },
   
-  // Finance Info Banner
-  financeInfoBanner: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#F1F5F9',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  financeInfoIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#E2E8F0',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  financeInfoTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.darkText,
-    marginBottom: 4,
-  },
-  financeInfoText: {
-    fontSize: 12,
-    color: Colors.lightText,
-    lineHeight: 18,
-  },
-
   // Branch Select
   branchCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.cardBg, padding: 20, borderRadius: 20, elevation: 1, shadowColor: '#94A3B8', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, borderWidth: 1, borderColor: 'rgba(226, 232, 240, 0.5)' },
   branchIconBg: { width: 48, height: 48, borderRadius: 14, backgroundColor: Colors.inputBg, justifyContent: 'center', alignItems: 'center' },

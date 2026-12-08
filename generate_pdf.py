@@ -211,7 +211,7 @@ def generate():
     
     # Title & Metadata
     pdf.add_title("Privacy Policy")
-    pdf.add_subtitle("Application: Thandra Self Drive Cars | Package: com.thandracars.selfdrive | Date: September 29, 2026")
+    pdf.add_subtitle("Application: Thandra Self Drive Cars | Package: com.thandracars.selfdrive | Date: December 8, 2026")
     pdf.y -= 8
     
     pdf.add_paragraph("Welcome to Thandra Self Drive Cars (\"Thandra,\" \"we,\" \"our,\" or \"us\"). We are committed to protecting your privacy and ensuring your personal information is handled safely, transparently, and responsibly. This Privacy Policy describes how we collect, use, process, and safeguard your information when you use the Thandra mobile application and our vehicle reservation services.")
@@ -223,23 +223,21 @@ def generate():
     pdf.add_subheading("A. Personal Identification & Contact Information")
     pdf.add_bullet("Full Name & Phone Number", "Collected for customer profile identification, booking OTP dispatch, and reservation updates.")
     pdf.add_bullet("Permanent Residential Address", "Required for vehicle contract establishment and identity cross-verification.")
-    pdf.add_bullet("Emergency Reference Contacts", "Name and contact numbers of personal references (such as close family, guarantor, or emergency contact) provided during reservation or financing.")
+    pdf.add_bullet("Emergency Reference Contacts", "Name and contact numbers of personal references (such as close family, guarantor, or emergency contact) provided during reservation.")
     
     pdf.add_subheading("B. Government-Issued Identity & Driving Credentials")
     pdf.add_bullet("Driving License Number", "Verified to confirm legal eligibility to operate motor vehicles under applicable road transport laws.")
-    pdf.add_bullet("Aadhaar & PAN Numbers", "Collected for statutory identity verification, rental contract formation, and Zero-Damage Escrow authorization.")
+    pdf.add_bullet("Aadhaar Number", "Collected for statutory identity verification, rental contract formation, and Zero-Damage Escrow authorization.")
 
     pdf.add_subheading("C. Vehicle Reservation & Itinerary Data")
     pdf.add_bullet("Trip Details", "Selected vehicle machine, registration plate, pickup branch hub, destination points, pickup date/time, and return schedule.")
 
-    pdf.add_subheading("D. Financing & Payment Assistance Data")
-    pdf.add_bullet("Finance Inquiries", "Loan reference details, banking partners, product specifications, and application amounts for customers seeking vehicle rental financing.")
 
     # 2. Contact Information & Emergency References
     pdf.add_heading("2. Emergency Reference Contacts Policy")
     pdf.add_box(
         "Prominent Disclosure: Contact Access Purpose",
-        "Thandra requests access to your device contacts strictly to allow you to conveniently select emergency contact references for vehicle reservation and financing safety verification. With your affirmative consent, contact data is processed securely to maintain emergency contact references during the rental period. We do not sell, rent, monetize, or trade contact information with third-party marketing networks."
+        "Thandra requests access to your device contacts strictly to allow you to conveniently select emergency contact references for vehicle reservation safety verification. With your affirmative consent, contact data is processed securely to maintain emergency contact references during the rental period. We do not sell, rent, monetize, or trade contact information with third-party marketing networks."
     )
 
     # 3. How We Use Your Information
