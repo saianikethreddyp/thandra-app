@@ -264,7 +264,7 @@ def generate():
     
     pdf.add_box(
         "How to Delete Your Account & Personal Data",
-        "1. In-App Instant Deletion: Open the Thandra app, go to your Dashboard, and tap 'Delete Account & Data'. Confirm the prompt to immediately purge your active profile and session data.\n2. Email Deletion Request: Send an email to thandrasselfdrivebnreddy11@gmail.com with the subject 'Data Deletion Request'. All associated booking records and identity data will be permanently scrubbed from our active databases within 7 business days."
+        "1. In-App Request: Open the Thandra app and tap 'Privacy Policy & Data Rights', then 'Request Data Deletion' (or 'Delete Account & Data' after a booking). Enter the mobile number you used for your bookings and submit. All bookings, personal details (including Aadhaar and driving licence) and uploaded contacts linked to that number are permanently deleted within 7 business days. We may call that number to confirm the request.\n2. Email Deletion Request: Send an email to thandrasselfdrivebnreddy11@gmail.com with the subject 'Data Deletion Request'. All associated booking records and identity data will be permanently scrubbed from our active databases within 7 business days."
     )
 
     # 7. Data Retention & Children

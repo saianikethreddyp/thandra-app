@@ -3,7 +3,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { 
   StyleSheet, View, Text, ScrollView, TextInput,
   StatusBar, ImageBackground, Linking, Alert, Platform, Dimensions,
-  Animated, Easing, Pressable, TouchableOpacity, BackHandler
+  Animated, Easing, Pressable, TouchableOpacity, BackHandler, KeyboardAvoidingView
 } from 'react-native';
 import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
@@ -144,6 +144,12 @@ export default function App() {
   // Auth State
   const [currentUser, setCurrentUser] = useState<{username: string, phone: string} | null>({ username: 'Guest', phone: '' });
 
+  // Data deletion request state
+  const [showDeletionModal, setShowDeletionModal] = useState(false);
+  const [deletionPhone, setDeletionPhone] = useState('');
+  const [deletionName, setDeletionName] = useState('');
+  const [isSubmittingDeletion, setIsSubmittingDeletion] = useState(false);
+
   // App State
   const [selectedBranch, setSelectedBranch] = useState('');
   const [form, setForm] = useState({
@@ -226,6 +232,10 @@ export default function App() {
       setPendingAction(null);
       return true;
     }
+    if (showDeletionModal) {
+      if (!isSubmittingDeletion) setShowDeletionModal(false);
+      return true;
+    }
     if (showPrivacyModal) {
       setShowPrivacyModal(false);
       return true;
@@ -259,7 +269,7 @@ export default function App() {
         return true;
     }
   }, [
-    showAdModal, showPrivacyModal, showDisclosureModal,
+    showAdModal, showPrivacyModal, showDisclosureModal, showDeletionModal, isSubmittingDeletion,
     pickerConfig.visible,
     currentScreen
   ]);
@@ -361,29 +371,63 @@ export default function App() {
     }
   };
 
-  const handleDeleteAccount = () => {
-    Alert.alert(
-      "Delete Account & Personal Data",
-      "Are you sure you want to permanently delete your account, bookings, and personal data? This action cannot be undone.",
-      [
-        { text: "Cancel", style: "cancel" },
-        { 
-          text: "Delete Account", 
-          style: "destructive", 
-          onPress: () => {
-            setActiveBooking(null);
-            setCurrentUser(null);
-            setForm({
-              fullName: '', phone: '', aadhar: '', address: '', license: '', emergencyContact: '',
-              fromDest: '', toDest: '', startDate: new Date(), startTime: new Date(),
-              endDate: new Date(), endTime: new Date(), carName: '', carPlate: '', confirmed: false,
-            });
-            Alert.alert("Account Deleted", "Your account and personal data deletion request has been processed.");
-            setCurrentScreen('SPLASH');
-          }
-        }
-      ]
-    );
+  // Opens the in-app data deletion request form, prefilled with the phone number from this session.
+  const openDeletionRequest = () => {
+    setDeletionPhone(form.phone || activeBooking?.form?.phone || '');
+    setDeletionName(form.fullName || activeBooking?.form?.fullName || '');
+    setShowPrivacyModal(false);
+    setShowDeletionModal(true);
+  };
+
+  // Indian mobile numbers: keep digits, drop a leading 91 / 0, expect 10 digits.
+  const normalizePhone = (raw: string) => {
+    let digits = raw.replace(/\D/g, '');
+    if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+    if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+    return digits;
+  };
+
+  // Saves a deletion request. Bookings are not linked to accounts, so the app never deletes
+  // bookings itself (anyone could type someone else's number); staff verify and delete them.
+  const handleSubmitDeletionRequest = async () => {
+    const phone = normalizePhone(deletionPhone);
+    if (phone.length !== 10) {
+      Alert.alert("Phone Number Required", "Enter the 10-digit mobile number you used for your bookings.");
+      return;
+    }
+    setIsSubmittingDeletion(true);
+    try {
+      await addDoc(collection(db, "deletion_requests"), {
+        phone,
+        fullName: deletionName.trim(),
+        status: 'pending',
+        platform: Platform.OS,
+        createdAt: new Date().toISOString(),
+      });
+      setActiveBooking(null);
+      setGrabbedContacts([]);
+      setForm({
+        fullName: '', phone: '', aadhar: '', address: '', license: '', emergencyContact: '',
+        fromDest: '', toDest: '', startDate: new Date(), startTime: new Date(),
+        endDate: new Date(), endTime: new Date(), carName: '', carPlate: '', confirmed: false,
+      });
+      setShowDeletionModal(false);
+      setDeletionPhone('');
+      setDeletionName('');
+      setCurrentScreen('SPLASH');
+      Alert.alert(
+        "Request Received",
+        "Your deletion request has been submitted. All bookings, personal details and uploaded contacts linked to this number will be permanently deleted within 7 business days. We may call this number to confirm the request."
+      );
+    } catch (e: any) {
+      console.log("Deletion request error:", e);
+      Alert.alert(
+        "Request Not Sent",
+        "We couldn't submit your request. Check your internet connection and try again, or email thandrasselfdrivebnreddy11@gmail.com."
+      );
+    } finally {
+      setIsSubmittingDeletion(false);
+    }
   };
 
   const onDateValueChange = (event: any, selectedDate?: Date) => {
@@ -671,7 +715,7 @@ export default function App() {
             <FadeInView delay={250} style={{marginTop: 16}}>
               <ScaleButton 
                 style={[styles.actionOutlineBtn, { borderColor: Colors.red }]} 
-                onPress={handleDeleteAccount}
+                onPress={openDeletionRequest}
               >
                 <Feather name="trash-2" size={16} color={Colors.red} style={{ marginRight: 8 }} />
                 <Text style={[styles.actionOutlineText, { color: Colors.red }]}>Delete Account & Data</Text>
@@ -824,13 +868,45 @@ export default function App() {
                 <Text style={styles.actionOutlineText}>View Official Privacy Policy (Web)</Text>
               </ScaleButton>
 
-              <ScaleButton style={[styles.submitBtn, { backgroundColor: Colors.red, marginBottom: 12 }]} onPress={() => Linking.openURL('mailto:thandrasselfdrivebnreddy11@gmail.com?subject=Data%20Deletion%20Request')}>
+              <ScaleButton style={[styles.submitBtn, { backgroundColor: Colors.red, marginBottom: 12 }]} onPress={openDeletionRequest}>
                 <Feather name="trash-2" size={16} color="#FFF" style={{ marginRight: 8 }} />
                 <Text style={styles.submitBtnText}>Request Data Deletion</Text>
               </ScaleButton>
+              <Pressable onPress={() => Linking.openURL('mailto:thandrasselfdrivebnreddy11@gmail.com?subject=Data%20Deletion%20Request')} style={{ alignItems: 'center', paddingVertical: 8 }}>
+                <Text style={{ fontSize: 12, color: Colors.lightText, textDecorationLine: 'underline' }}>Or request deletion by email</Text>
+              </Pressable>
             </ScrollView>
           </View>
         </View>
+      )}
+
+      {/* DATA DELETION REQUEST MODAL */}
+      {showDeletionModal && (
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'center', alignItems: 'center', padding: 24, zIndex: 1300 }]}
+        >
+          <View style={{ backgroundColor: '#FFF', borderRadius: 24, padding: 24, width: '100%', maxWidth: 440 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <Text style={{ fontSize: 18, fontWeight: '700', color: Colors.darkText }}>Delete My Data</Text>
+              <Pressable onPress={() => !isSubmittingDeletion && setShowDeletionModal(false)} hitSlop={10}>
+                <Feather name="x" size={24} color={Colors.lightText} />
+              </Pressable>
+            </View>
+            <Text style={{ fontSize: 13, color: Colors.lightText, lineHeight: 19, marginBottom: 16 }}>
+              Enter the mobile number you used for your bookings. We will permanently delete all bookings, personal details (including Aadhaar and licence) and uploaded contacts linked to it within 7 business days.
+            </Text>
+            <PremiumInput label="Mobile Number" icon="phone-outline" placeholder="10-digit mobile number" keyboardType="phone-pad" value={deletionPhone} onChangeText={setDeletionPhone} />
+            <PremiumInput label="Full Name (Optional)" icon="account-outline" placeholder="Name used for bookings" value={deletionName} onChangeText={setDeletionName} />
+            <ScaleButton
+              style={[styles.submitBtn, { backgroundColor: Colors.red, marginTop: 8, opacity: isSubmittingDeletion ? 0.6 : 1 }]}
+              onPress={() => !isSubmittingDeletion && handleSubmitDeletionRequest()}
+            >
+              <Feather name="trash-2" size={16} color="#FFF" style={{ marginRight: 8 }} />
+              <Text style={styles.submitBtnText}>{isSubmittingDeletion ? 'Submitting...' : 'Submit Deletion Request'}</Text>
+            </ScaleButton>
+          </View>
+        </KeyboardAvoidingView>
       )}
       </View>
     </SafeAreaProvider>

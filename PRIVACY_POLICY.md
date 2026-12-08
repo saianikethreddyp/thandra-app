@@ -67,7 +67,7 @@ We may share necessary data with trusted service providers strictly to perform f
 In accordance with Apple App Store Review Guidelines (Guideline 5.1.1(v)) and Google Play Developer Policies, you have the full right to delete your account, booking records, and associated personal information at any time.
 
 ### How to Request Account & Data Deletion:
-1. **In-App Instant Deletion**: Open the app and go to **Dashboard → Delete Account & Data**. Confirm the prompt to immediately remove your active profile and session data.
+1. **In-App Request**: Open the app and tap **Privacy Policy & Data Rights → Request Data Deletion** (or **Delete Account & Data** after a booking). Enter the mobile number you used for your bookings and submit. All bookings, personal details (including Aadhaar and driving licence) and uploaded contacts linked to that number are permanently deleted within 7 business days. We may call that number to confirm the request.
 2. **Email Deletion Request**: Send an email to [thandrasselfdrivebnreddy11@gmail.com](mailto:thandrasselfdrivebnreddy11@gmail.com) with the subject line *"Data Deletion Request"*.
 
 Upon confirmation, all active bookings, profile information, and associated records will be permanently purged from our servers within 7 business days, except where retention is legally mandated for tax or accounting audits.
