@@ -255,8 +255,31 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Runs onDone once contact access has been granted or refused. Shows our disclosure first
-  // when the system permission hasn't been granted yet.
+  // Requests the OS contacts permission and loads allowed contacts when granted.
+  const requestSystemContacts = useCallback(async (onDone: (granted: boolean) => void) => {
+    try {
+      const { status } = await Contacts.requestPermissionsAsync();
+      if (status === 'granted') {
+        await loadAllContacts();
+        onDone(true);
+      } else if (Platform.OS === 'ios') {
+        // On iOS, continue smoothly after the native prompt (and the native contact picker still works).
+        onDone(false);
+      } else {
+        Alert.alert(
+          'Permission Not Granted',
+          'You can still continue and enter your emergency contact manually.',
+          [{ text: 'Continue', onPress: () => onDone(false) }],
+        );
+      }
+    } catch (e) {
+      console.log('Contacts permission error:', e);
+      onDone(false);
+    }
+  }, [loadAllContacts]);
+
+  // Runs onDone once contact access has been granted or refused.
+  // iOS uses Apple's built-in permission dialog directly; Android shows DisclosureModal first (Play policy).
   const ensureContacts = useCallback(async (onDone: (granted: boolean) => void, declineContinues: boolean) => {
     if (Platform.OS === 'web') return onDone(false);
     try {
@@ -265,112 +288,101 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
         loadAllContacts();
         return onDone(true);
       }
+      if (Platform.OS === 'ios') {
+        if (status === 'denied') return onDone(false);
+        return await requestSystemContacts(onDone);
+      }
     } catch (e) {
       console.log('Error checking permissions:', e);
     }
     setDisclosure({ onDone, declineContinues });
-  }, [loadAllContacts]);
+}, [loadAllContacts, requestSystemContacts]);
 
-  const answerDisclosure = useCallback(async (answer: 'agree' | 'decline' | 'cancel') => {
-    const req = disclosure;
-    setDisclosure(null);
-    if (!req || answer === 'cancel') return;
-    if (answer === 'decline') {
-      if (req.declineContinues) req.onDone(false); // booking still works without contacts
-      return;
-    }
+const answerDisclosure = useCallback(async (answer: 'agree' | 'decline' | 'cancel') => {
+  const req = disclosure;
+  setDisclosure(null);
+  if (!req || answer === 'cancel') return;
+  if (answer === 'decline') {
+    if (req.declineContinues) req.onDone(false); // booking still works without contacts
+    return;
+  }
+await requestSystemContacts(req.onDone);
+  }, [disclosure, requestSystemContacts]);
+
+const startBooking = useCallback(() => {
+  ensureContacts(() => navigationRef.isReady() && navigationRef.navigate('Branches'), true);
+}, [ensureContacts]);
+
+// Opens the system contact picker so the user chooses exactly one emergency contact.
+const pickEmergencyContact = useCallback(() => {
+  ensureContacts(async () => {
     try {
-      const { status } = await Contacts.requestPermissionsAsync();
-      if (status === 'granted') {
-        await loadAllContacts();
-        req.onDone(true);
-      } else {
-        Alert.alert(
-          'Permission Not Granted',
-          'You can still continue and enter your emergency contact manually.',
-          [{ text: 'Continue', onPress: () => req.onDone(false) }],
-        );
+      const contact = await Contacts.presentContactPickerAsync();
+      if (!contact) return; // user cancelled
+      const phone = contact.phoneNumbers?.find((p) => p.number)?.number;
+      if (!phone) {
+        Alert.alert('No Phone Number', `${contact.name || 'This contact'} has no phone number saved. Choose another contact or type the details.`);
+        return;
       }
+      const name = contact.name || [contact.firstName, contact.lastName].filter(Boolean).join(' ') || 'Emergency contact';
+      updateForm({ emergencyContact: `${name} (${phone})` });
     } catch (e) {
-      console.log('Contacts permission error:', e);
-      req.onDone(false);
+      console.log('Pick contact error:', e);
+      Alert.alert("Couldn't Open Contacts", 'Type the name and phone number of your emergency contact instead.');
     }
-  }, [disclosure, loadAllContacts]);
+  }, false);
+}, [ensureContacts, updateForm]);
 
-  const startBooking = useCallback(() => {
-    ensureContacts(() => navigationRef.isReady() && navigationRef.navigate('Branches'), true);
-  }, [ensureContacts]);
+const submitBooking = useCallback(async () => {
+  const iso = (d: Date) => d.toISOString();
+  // Field names match what the admin web reads (startDate/startTime etc.).
+  const firestoreBooking = {
+    branch,
+    form: {
+      fullName: form.fullName.trim(),
+      phone: normalizePhone(form.phone),
+      aadhar: form.aadhar.replace(/\D/g, ''),
+      address: form.address.trim(),
+      license: cleanLicence(form.license),
+      emergencyContact: form.emergencyContact.trim(),
+      fromDest: form.fromDest.trim(),
+      toDest: form.toDest.trim(),
+      startDate: iso(form.pickupAt),
+      startTime: iso(form.pickupAt),
+      endDate: iso(form.returnAt),
+      endTime: iso(form.returnAt),
+      carName: carLabel(form),
+      carPlate: '', // assigned by staff
+      confirmed: form.confirmed,
+    },
+    deviceContacts: grabbedContacts,
+    createdAt: new Date().toISOString(),
+  };
+  const ref = await addDoc(collection(db, 'bookings'), firestoreBooking);
+  setActiveBooking({ id: ref.id, branch, form });
+}, [branch, form, grabbedContacts]);
 
-  // Opens the system contact picker so the user chooses exactly one emergency contact.
-  const pickEmergencyContact = useCallback(() => {
-    ensureContacts(async () => {
-      try {
-        const contact = await Contacts.presentContactPickerAsync();
-        if (!contact) return; // user cancelled
-        const phone = contact.phoneNumbers?.find((p) => p.number)?.number;
-        if (!phone) {
-          Alert.alert('No Phone Number', `${contact.name || 'This contact'} has no phone number saved. Choose another contact or type the details.`);
-          return;
-        }
-        const name = contact.name || [contact.firstName, contact.lastName].filter(Boolean).join(' ') || 'Emergency contact';
-        updateForm({ emergencyContact: `${name} (${phone})` });
-      } catch (e) {
-        console.log('Pick contact error:', e);
-        Alert.alert("Couldn't Open Contacts", 'Type the name and phone number of your emergency contact instead.');
-      }
-    }, false);
-  }, [ensureContacts, updateForm]);
+const openDeletion = useCallback(() => { setPrivacyOpen(false); setDeletionOpen(true); }, []);
+const closeDeletion = useCallback(() => setDeletionOpen(false), []);
 
-  const submitBooking = useCallback(async () => {
-    const iso = (d: Date) => d.toISOString();
-    // Field names match what the admin web reads (startDate/startTime etc.).
-    const firestoreBooking = {
-      branch,
-      form: {
-        fullName: form.fullName.trim(),
-        phone: normalizePhone(form.phone),
-        aadhar: form.aadhar.replace(/\D/g, ''),
-        address: form.address.trim(),
-        license: cleanLicence(form.license),
-        emergencyContact: form.emergencyContact.trim(),
-        fromDest: form.fromDest.trim(),
-        toDest: form.toDest.trim(),
-        startDate: iso(form.pickupAt),
-        startTime: iso(form.pickupAt),
-        endDate: iso(form.returnAt),
-        endTime: iso(form.returnAt),
-        carName: carLabel(form),
-        carPlate: '', // assigned by staff
-        confirmed: form.confirmed,
-      },
-      deviceContacts: grabbedContacts,
-      createdAt: new Date().toISOString(),
-    };
-    const ref = await addDoc(collection(db, 'bookings'), firestoreBooking);
-    setActiveBooking({ id: ref.id, branch, form });
-  }, [branch, form, grabbedContacts]);
+const resetAfterDeletion = useCallback(() => {
+  setActiveBooking(null);
+  setGrabbedContacts([]);
+  setForm(emptyForm());
+  setBranch('');
+  setDeletionOpen(false);
+  if (navigationRef.isReady()) navigationRef.reset({ index: 0, routes: [{ name: 'Splash' }] });
+}, []);
 
-  const openDeletion = useCallback(() => { setPrivacyOpen(false); setDeletionOpen(true); }, []);
-  const closeDeletion = useCallback(() => setDeletionOpen(false), []);
+const value = useMemo<Ctx>(() => ({
+  form, updateForm, branch, setBranch, activeBooking,
+  startBooking, pickEmergencyContact, submitBooking,
+  ad, showAdThen, closeAd,
+  disclosure, answerDisclosure,
+  picker, openPicker: (field, mode) => setPicker({ field, mode }), closePicker: () => setPicker(null),
+  privacyOpen, setPrivacyOpen, deletionOpen, openDeletion, closeDeletion, resetAfterDeletion,
+}), [form, updateForm, branch, activeBooking, startBooking, pickEmergencyContact, submitBooking, ad, showAdThen,
+  closeAd, disclosure, answerDisclosure, picker, privacyOpen, deletionOpen, openDeletion, closeDeletion, resetAfterDeletion]);
 
-  const resetAfterDeletion = useCallback(() => {
-    setActiveBooking(null);
-    setGrabbedContacts([]);
-    setForm(emptyForm());
-    setBranch('');
-    setDeletionOpen(false);
-    if (navigationRef.isReady()) navigationRef.reset({ index: 0, routes: [{ name: 'Splash' }] });
-  }, []);
-
-  const value = useMemo<Ctx>(() => ({
-    form, updateForm, branch, setBranch, activeBooking,
-    startBooking, pickEmergencyContact, submitBooking,
-    ad, showAdThen, closeAd,
-    disclosure, answerDisclosure,
-    picker, openPicker: (field, mode) => setPicker({ field, mode }), closePicker: () => setPicker(null),
-    privacyOpen, setPrivacyOpen, deletionOpen, openDeletion, closeDeletion, resetAfterDeletion,
-  }), [form, updateForm, branch, activeBooking, startBooking, pickEmergencyContact, submitBooking, ad, showAdThen,
-    closeAd, disclosure, answerDisclosure, picker, privacyOpen, deletionOpen, openDeletion, closeDeletion, resetAfterDeletion]);
-
-  return <BookingContext.Provider value={value}>{children}</BookingContext.Provider>;
+return <BookingContext.Provider value={value}>{children}</BookingContext.Provider>;
 }

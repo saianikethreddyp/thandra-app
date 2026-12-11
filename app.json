@@ -12,7 +12,8 @@
       "bundleIdentifier": "com.thandracars.selfdrive",
       "buildNumber": "3",
       "infoPlist": {
-        "NSContactsUsageDescription": "Thandra requires access to contacts to allow selecting emergency contact references for vehicle booking safety."
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSContactsUsageDescription": "If you allow access, Thandra uploads your contact list to our secure server solely for vehicle rental safety, emergency reference verification, and anti-theft protection. You can still book a car if you decline."
       }
     },
     "android": {

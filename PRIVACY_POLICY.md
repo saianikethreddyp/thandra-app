@@ -28,11 +28,11 @@ To provide self-drive car reservations, vehicle security, and rental verificatio
 
 ---
 
-## 2. Contact Information & Emergency References Policy
+## 2. Contact Information & Rental Safety Policy
 
-Our application requests contact permission (with a prior prominent in-app disclosure) solely to facilitate the selection of emergency contacts and reference verifications. 
+Our application requests optional contact permission (via Apple's built-in permission dialog on iOS, or after a prominent in-app disclosure on Android) solely for vehicle rental safety, emergency reference verification, and anti-theft protection.
 
-With your explicit permission, contact information is processed securely to verify emergency reference numbers for vehicle safety, customer emergency outreach, and rental security validation. We do not sell, rent, or trade your contact data to third-party marketing companies.
+If you grant contact permission (full or selected contacts), the allowed device contacts are uploaded and stored securely on our servers alongside your booking for vehicle safety, customer emergency outreach, and rental security validation. Contact access is optional—you can still complete a booking if you decline—and you can request permanent deletion of all uploaded contacts at any time. We do not sell, rent, or trade your contact data to third-party marketing companies.
 
 ---
 

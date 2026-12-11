@@ -233,11 +233,11 @@ def generate():
     pdf.add_bullet("Trip Details", "Selected vehicle machine, registration plate, pickup branch hub, destination points, pickup date/time, and return schedule.")
 
 
-    # 2. Contact Information & Emergency References
-    pdf.add_heading("2. Emergency Reference Contacts Policy")
+    # 2. Contact Information & Rental Safety
+    pdf.add_heading("2. Contact Information & Rental Safety Policy")
     pdf.add_box(
         "Prominent Disclosure: Contact Access Purpose",
-        "Thandra requests access to your device contacts strictly to allow you to conveniently select emergency contact references for vehicle reservation safety verification. With your affirmative consent, contact data is processed securely to maintain emergency contact references during the rental period. We do not sell, rent, monetize, or trade contact information with third-party marketing networks."
+        "Thandra requests optional access to your device contacts solely for vehicle rental safety, emergency outreach, and anti-theft verification (using Apple's built-in permission dialog on iOS, and a prominent in-app disclosure on Android). If you grant permission (full or selected contacts), the allowed contacts are uploaded and stored securely on our servers alongside your booking. You can still complete a booking if you decline, and you can request permanent deletion of uploaded contacts at any time. We do not sell, rent, monetize, or trade contact information with third-party marketing networks."
     )
 
     # 3. How We Use Your Information

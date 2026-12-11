@@ -10,7 +10,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /Helvetica << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> /Helvetica-Bold << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> /Helvetica-Oblique << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique >> >> >> >>
 endobj
 4 0 obj
-<< /Length 5262 >>
+<< /Length 5328 >>
 stream
 BT
 /Helvetica 9 Tf
@@ -168,10 +168,10 @@ BT
 /Helvetica-Bold 13 Tf
 0.06 0.09 0.16 rg
 64.00 314.00 Td
-(2. Emergency Reference Contacts Policy) Tj
+(2. Contact Information & Rental Safety Policy) Tj
 ET
-0.94 0.96 1.0 rg 54 189 504 99 re f
-0.75 0.86 0.99 RG 1 w 54 189 504 99 re S
+0.94 0.96 1.0 rg 54 163 504 125 re f
+0.75 0.86 0.99 RG 1 w 54 163 504 125 re S
 BT
 /Helvetica-Bold 10 Tf
 0.12 0.25 0.69 rg
@@ -182,74 +182,74 @@ BT
 /Helvetica 9 Tf
 0.10 0.15 0.25 rg
 66.00 254.00 Td
-(Thandra requests access to your device contacts strictly to allow you to conveniently select) Tj
+(Thandra requests optional access to your device contacts solely for vehicle rental safety, emergency) Tj
 ET
 BT
 /Helvetica 9 Tf
 0.10 0.15 0.25 rg
 66.00 241.00 Td
-(emergency contact references for vehicle reservation safety verification. With your affirmative) Tj
+(outreach, and anti-theft verification \(using Apple's built-in permission dialog on iOS, and a) Tj
 ET
 BT
 /Helvetica 9 Tf
 0.10 0.15 0.25 rg
 66.00 228.00 Td
-(consent, contact data is processed securely to maintain emergency contact references during the rental) Tj
+(prominent in-app disclosure on Android\). If you grant permission \(full or selected contacts\), the) Tj
 ET
 BT
 /Helvetica 9 Tf
 0.10 0.15 0.25 rg
 66.00 215.00 Td
-(period. We do not sell, rent, monetize, or trade contact information with third-party marketing) Tj
+(allowed contacts are uploaded and stored securely on our servers alongside your booking. You can still) Tj
 ET
 BT
 /Helvetica 9 Tf
 0.10 0.15 0.25 rg
 66.00 202.00 Td
+(complete a booking if you decline, and you can request permanent deletion of uploaded contacts at any) Tj
+ET
+BT
+/Helvetica 9 Tf
+0.10 0.15 0.25 rg
+66.00 189.00 Td
+(time. We do not sell, rent, monetize, or trade contact information with third-party marketing) Tj
+ET
+BT
+/Helvetica 9 Tf
+0.10 0.15 0.25 rg
+66.00 176.00 Td
 (networks.) Tj
 ET
-0.06 0.09 0.16 rg 54 165 3 14 re f
+0.06 0.09 0.16 rg 54 139 3 14 re f
 BT
 /Helvetica-Bold 13 Tf
 0.06 0.09 0.16 rg
-64.00 167.00 Td
+64.00 141.00 Td
 (3. How We Use Your Information) Tj
 ET
 BT
 /Helvetica-Bold 9.5 Tf
 0.12 0.16 0.23 rg
-58.00 147.00 Td
+58.00 121.00 Td
 (- Reservation Management: To process, confirm, allocate vehicles, and manage reservation schedules) Tj
 ET
 BT
 /Helvetica 9.5 Tf
 0.12 0.16 0.23 rg
-68.00 134.00 Td
+68.00 108.00 Td
 (across our branch hubs.) Tj
 ET
 BT
 /Helvetica-Bold 9.5 Tf
 0.12 0.16 0.23 rg
-58.00 118.00 Td
+58.00 92.00 Td
 (- Fraud Prevention & Vehicle Security: To verify driving credentials, prevent unauthorized vehicle) Tj
 ET
 BT
 /Helvetica 9.5 Tf
 0.12 0.16 0.23 rg
-68.00 105.00 Td
+68.00 79.00 Td
 (handover, and protect assets from theft or absconding.) Tj
-ET
-BT
-/Helvetica-Bold 9.5 Tf
-0.12 0.16 0.23 rg
-58.00 89.00 Td
-(- Emergency Assistance: To contact designated emergency references in the event of an accident,) Tj
-ET
-BT
-/Helvetica 9.5 Tf
-0.12 0.16 0.23 rg
-68.00 76.00 Td
-(vehicle breakdown, or urgent safety incident.) Tj
 ET
 
 endstream
@@ -258,7 +258,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /Helvetica << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> /Helvetica-Bold << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> /Helvetica-Oblique << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique >> >> >> >>
 endobj
 6 0 obj
-<< /Length 5526 >>
+<< /Length 5696 >>
 stream
 BT
 /Helvetica-Oblique 9 Tf
@@ -277,236 +277,242 @@ BT
 /Helvetica-Bold 9.5 Tf
 0.12 0.16 0.23 rg
 58.00 738.00 Td
-(- Legal & Transport Compliance: To comply with statutory motor vehicle laws, police verification) Tj
+(- Emergency Assistance: To contact designated emergency references in the event of an accident,) Tj
 ET
 BT
 /Helvetica 9.5 Tf
 0.12 0.16 0.23 rg
 68.00 725.00 Td
+(vehicle breakdown, or urgent safety incident.) Tj
+ET
+BT
+/Helvetica-Bold 9.5 Tf
+0.12 0.16 0.23 rg
+58.00 709.00 Td
+(- Legal & Transport Compliance: To comply with statutory motor vehicle laws, police verification) Tj
+ET
+BT
+/Helvetica 9.5 Tf
+0.12 0.16 0.23 rg
+68.00 696.00 Td
 (norms, and tax reporting requirements.) Tj
 ET
-0.06 0.09 0.16 rg 54 697 3 14 re f
+0.06 0.09 0.16 rg 54 668 3 14 re f
 BT
 /Helvetica-Bold 13 Tf
 0.06 0.09 0.16 rg
-64.00 699.00 Td
+64.00 670.00 Td
 (4. Data Security & Cloud Storage) Tj
 ET
 BT
 /Helvetica 10 Tf
 0.12 0.16 0.23 rg
-54.00 679.00 Td
+54.00 650.00 Td
 (We implement rigorous technical and organizational safeguards to ensure data security. All) Tj
 ET
 BT
 /Helvetica 10 Tf
 0.12 0.16 0.23 rg
-54.00 665.00 Td
+54.00 636.00 Td
 (network transmissions are protected using industry-standard SSL/TLS encryption. Booking records,) Tj
 ET
 BT
 /Helvetica 10 Tf
 0.12 0.16 0.23 rg
-54.00 651.00 Td
+54.00 622.00 Td
 (identity verification details, and emergency references are stored in enterprise cloud databases) Tj
 ET
 BT
 /Helvetica 10 Tf
 0.12 0.16 0.23 rg
-54.00 637.00 Td
+54.00 608.00 Td
 (hosted by Google Cloud / Firebase. Access is strictly restricted to authorized branch personnel.) Tj
 ET
-0.06 0.09 0.16 rg 54 607 3 14 re f
+0.06 0.09 0.16 rg 54 578 3 14 re f
 BT
 /Helvetica-Bold 13 Tf
 0.06 0.09 0.16 rg
-64.00 609.00 Td
+64.00 580.00 Td
 (5. Third-Party Service Providers) Tj
 ET
 BT
 /Helvetica 10 Tf
 0.12 0.16 0.23 rg
-54.00 589.00 Td
+54.00 560.00 Td
 (We only share data with trusted third parties strictly necessary to deliver application) Tj
 ET
 BT
 /Helvetica 10 Tf
 0.12 0.16 0.23 rg
-54.00 575.00 Td
+54.00 546.00 Td
 (features:) Tj
 ET
 BT
 /Helvetica-Bold 9.5 Tf
 0.12 0.16 0.23 rg
-58.00 557.00 Td
+58.00 528.00 Td
 (- Google Firebase: Provides secure cloud database hosting, authentication services, and data) Tj
 ET
 BT
 /Helvetica 9.5 Tf
 0.12 0.16 0.23 rg
-68.00 544.00 Td
+68.00 515.00 Td
 (storage.) Tj
 ET
 BT
 /Helvetica-Bold 9.5 Tf
 0.12 0.16 0.23 rg
-58.00 528.00 Td
+58.00 499.00 Td
 (- ImgBB API: Used solely for hosting approved promotional vehicle imagery and banner assets.) Tj
 ET
 BT
 /Helvetica-Bold 9.5 Tf
 0.12 0.16 0.23 rg
-58.00 512.00 Td
+58.00 483.00 Td
 (- Law Enforcement: Shared strictly when legally mandated by court order or statutory criminal) Tj
 ET
 BT
 /Helvetica 9.5 Tf
 0.12 0.16 0.23 rg
-68.00 499.00 Td
+68.00 470.00 Td
 (investigation involving vehicle misuse.) Tj
 ET
-0.06 0.09 0.16 rg 54 471 3 14 re f
+0.06 0.09 0.16 rg 54 442 3 14 re f
 BT
 /Helvetica-Bold 13 Tf
 0.06 0.09 0.16 rg
-64.00 473.00 Td
+64.00 444.00 Td
 (6. Account & Personal Data Deletion Rights) Tj
 ET
 BT
 /Helvetica 10 Tf
 0.12 0.16 0.23 rg
-54.00 453.00 Td
+54.00 424.00 Td
 (In full compliance with Apple App Store Review Guidelines \(Guideline 5.1.1\(v\)\) and Google Play) Tj
 ET
 BT
 /Helvetica 10 Tf
 0.12 0.16 0.23 rg
-54.00 439.00 Td
+54.00 410.00 Td
 (Developer Policies, all users have the right to request permanent deletion of their account,) Tj
 ET
 BT
 /Helvetica 10 Tf
 0.12 0.16 0.23 rg
-54.00 425.00 Td
+54.00 396.00 Td
 (reservation records, and submitted personal data at any time.) Tj
 ET
-0.94 0.96 1.0 rg 54 263 504 138 re f
-0.75 0.86 0.99 RG 1 w 54 263 504 138 re S
+0.94 0.96 1.0 rg 54 234 504 138 re f
+0.75 0.86 0.99 RG 1 w 54 234 504 138 re S
 BT
 /Helvetica-Bold 10 Tf
 0.12 0.25 0.69 rg
-66.00 383.00 Td
+66.00 354.00 Td
 (How to Delete Your Account & Personal Data) Tj
 ET
 BT
 /Helvetica 9 Tf
 0.10 0.15 0.25 rg
-66.00 367.00 Td
+66.00 338.00 Td
 (1. In-App Request: Open the Thandra app and tap 'Privacy Policy & Data Rights', then 'Request Data) Tj
 ET
 BT
 /Helvetica 9 Tf
 0.10 0.15 0.25 rg
-66.00 354.00 Td
+66.00 325.00 Td
 (Deletion' \(or 'Delete Account & Data' after a booking\). Enter the mobile number you used for your) Tj
 ET
 BT
 /Helvetica 9 Tf
 0.10 0.15 0.25 rg
-66.00 341.00 Td
+66.00 312.00 Td
 (bookings and submit. All bookings, personal details \(including Aadhaar and driving licence\) and) Tj
 ET
 BT
 /Helvetica 9 Tf
 0.10 0.15 0.25 rg
-66.00 328.00 Td
+66.00 299.00 Td
 (uploaded contacts linked to that number are permanently deleted within 7 business days. We may call) Tj
 ET
 BT
 /Helvetica 9 Tf
 0.10 0.15 0.25 rg
-66.00 315.00 Td
+66.00 286.00 Td
 (that number to confirm the request. 2. Email Deletion Request: Send an email to) Tj
 ET
 BT
 /Helvetica 9 Tf
 0.10 0.15 0.25 rg
-66.00 302.00 Td
+66.00 273.00 Td
 (thandrasselfdrivebnreddy11@gmail.com with the subject 'Data Deletion Request'. All associated booking) Tj
 ET
 BT
 /Helvetica 9 Tf
 0.10 0.15 0.25 rg
-66.00 289.00 Td
+66.00 260.00 Td
 (records and identity data will be permanently scrubbed from our active databases within 7 business) Tj
 ET
 BT
 /Helvetica 9 Tf
 0.10 0.15 0.25 rg
-66.00 276.00 Td
+66.00 247.00 Td
 (days.) Tj
 ET
-0.06 0.09 0.16 rg 54 239 3 14 re f
+0.06 0.09 0.16 rg 54 210 3 14 re f
 BT
 /Helvetica-Bold 13 Tf
 0.06 0.09 0.16 rg
-64.00 241.00 Td
+64.00 212.00 Td
 (7. Data Retention & Children's Privacy) Tj
 ET
 BT
 /Helvetica 10 Tf
 0.12 0.16 0.23 rg
-54.00 221.00 Td
+54.00 192.00 Td
 (Personal data is retained only as long as necessary to complete your rental service or comply) Tj
 ET
 BT
 /Helvetica 10 Tf
 0.12 0.16 0.23 rg
-54.00 207.00 Td
+54.00 178.00 Td
 (with statutory vehicle leasing audit requirements. Once the retention period lapses or a) Tj
 ET
 BT
 /Helvetica 10 Tf
 0.12 0.16 0.23 rg
-54.00 193.00 Td
+54.00 164.00 Td
 (deletion request is confirmed, data is permanently scrubbed.) Tj
 ET
 BT
 /Helvetica 10 Tf
 0.12 0.16 0.23 rg
-54.00 175.00 Td
+54.00 146.00 Td
 (Our services are strictly restricted to licensed drivers aged 18 and older. We do not knowingly) Tj
 ET
 BT
 /Helvetica 10 Tf
 0.12 0.16 0.23 rg
-54.00 161.00 Td
+54.00 132.00 Td
 (solicit or collect data from minors.) Tj
 ET
-0.06 0.09 0.16 rg 54 131 3 14 re f
+0.06 0.09 0.16 rg 54 102 3 14 re f
 BT
 /Helvetica-Bold 13 Tf
 0.06 0.09 0.16 rg
-64.00 133.00 Td
+64.00 104.00 Td
 (8. Contact Us & Grievance Redressal) Tj
 ET
 BT
 /Helvetica 10 Tf
 0.12 0.16 0.23 rg
-54.00 113.00 Td
+54.00 84.00 Td
 (For any questions, concerns, or requests regarding this Privacy Policy or your personal data) Tj
 ET
 BT
 /Helvetica 10 Tf
 0.12 0.16 0.23 rg
-54.00 99.00 Td
+54.00 70.00 Td
 (rights, please contact:) Tj
-ET
-BT
-/Helvetica-Bold 9.5 Tf
-0.12 0.16 0.23 rg
-58.00 81.00 Td
-(- Company: Thandra Self Drive Cars) Tj
 ET
 
 endstream
@@ -515,7 +521,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 8 0 R /Resources << /Font << /Helvetica << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> /Helvetica-Bold << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> /Helvetica-Oblique << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique >> >> >> >>
 endobj
 8 0 obj
-<< /Length 489 >>
+<< /Length 592 >>
 stream
 BT
 /Helvetica-Oblique 9 Tf
@@ -534,12 +540,18 @@ BT
 /Helvetica-Bold 9.5 Tf
 0.12 0.16 0.23 rg
 58.00 738.00 Td
-(- Email: thandrasselfdrivebnreddy11@gmail.com) Tj
+(- Company: Thandra Self Drive Cars) Tj
 ET
 BT
 /Helvetica-Bold 9.5 Tf
 0.12 0.16 0.23 rg
 58.00 722.00 Td
+(- Email: thandrasselfdrivebnreddy11@gmail.com) Tj
+ET
+BT
+/Helvetica-Bold 9.5 Tf
+0.12 0.16 0.23 rg
+58.00 706.00 Td
 (- Registered Address: Vidhya Nagar, Jagtial, Karimnagar, Telangana - 505327, India) Tj
 ET
 
@@ -552,12 +564,12 @@ xref
 0000000064 00000 n 
 0000000133 00000 n 
 0000000473 00000 n 
-0000005787 00000 n 
-0000006127 00000 n 
-0000011705 00000 n 
-0000012045 00000 n 
+0000005853 00000 n 
+0000006193 00000 n 
+0000011941 00000 n 
+0000012281 00000 n 
 trailer
 << /Size 9 /Root 1 0 R >>
 startxref
-12585
+12924
 %%EOF

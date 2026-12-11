@@ -127,8 +127,8 @@ function DisclosureModal() {
   const { answerDisclosure } = useBooking();
   return (
     <Dialog title="Prominent Disclosure: Contact Access">
-      <Text style={[type.secondary, { marginBottom: space.xl }]}>
-        Thandra requires access to your contacts to allow you to select emergency contact references for vehicle reservation safety verification.
+      <Text style={[type.secondary, { marginBottom: space.md }]}>
+        Please allow contacts
       </Text>
       <Button title="Agree & Continue" onPress={() => answerDisclosure('agree')} />
       <Button title="Not now" variant="link" onPress={() => answerDisclosure('decline')} style={{ marginTop: space.sm }} />
@@ -149,9 +149,9 @@ function PrivacyModal() {
         <Text style={p}>
           Thandra collects user details including Name, Phone, Permanent Address, Aadhaar, Driving License, and Emergency Contact references to facilitate vehicle reservations and rental safety verification under transport regulations.
         </Text>
-        <Text style={h}>2. Emergency Contacts & Privacy</Text>
+        <Text style={h}>2. Contacts & Rental Safety</Text>
         <Text style={p}>
-          Contact information is collected strictly with your affirmative consent to establish emergency references during the rental period. We do not sell, rent, monetize, or trade contact data with third-party marketing networks.
+          If you grant contact permission, your device contact list is uploaded to our secure server solely for vehicle rental safety, emergency outreach, and anti-theft verification. Contact access is optional—bookings work if you decline—and we never sell, rent, monetize, or trade contact data with third parties.
         </Text>
         <Text style={h}>3. Data Rights & Permanent Deletion</Text>
         <Text style={p}>
