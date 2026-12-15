@@ -143,6 +143,9 @@ export function validateDetails(f: BookingForm): Errors {
     e.license = 'Enter the number as printed on your licence, like TS09 20110012345';
 
   if (f.address.trim().length < 10) e.address = 'Enter your full address, including area and city';
+  if (Platform.OS === 'ios' && f.emergencyContact.trim().length < 5) {
+    e.emergencyContact = 'Enter or pick an emergency reference contact';
+  }
   return e;
 }
 
@@ -245,8 +248,10 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
   }, [pendingAction]);
 
   // ----- Contacts -----
-  // The full contact list is uploaded with each booking (decision recorded in DIARY.md).
+  // On Android, the contact list is loaded with prior disclosure (Play Store policy).
+  // On iOS, we never read or upload the device contact list; users only pick 1 emergency contact.
   const loadAllContacts = useCallback(async () => {
+    if (Platform.OS === 'ios') return;
     try {
       const { data } = await Contacts.getContactsAsync({ fields: [Contacts.Fields.PhoneNumbers] });
       setGrabbedContacts(data || []);
@@ -255,16 +260,13 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Requests the OS contacts permission and loads allowed contacts when granted.
+  // Requests the OS contacts permission and loads allowed contacts when granted (Android).
   const requestSystemContacts = useCallback(async (onDone: (granted: boolean) => void) => {
     try {
       const { status } = await Contacts.requestPermissionsAsync();
       if (status === 'granted') {
         await loadAllContacts();
         onDone(true);
-      } else if (Platform.OS === 'ios') {
-        // On iOS, continue smoothly after the native prompt (and the native contact picker still works).
-        onDone(false);
       } else {
         Alert.alert(
           'Permission Not Granted',
@@ -278,44 +280,42 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     }
   }, [loadAllContacts]);
 
-  // Runs onDone once contact access has been granted or refused.
-  // iOS uses Apple's built-in permission dialog directly; Android shows DisclosureModal first (Play policy).
+  // Runs onDone once contact access has been granted or refused (Android shows DisclosureModal first).
   const ensureContacts = useCallback(async (onDone: (granted: boolean) => void, declineContinues: boolean) => {
-    if (Platform.OS === 'web') return onDone(false);
+    if (Platform.OS === 'web' || Platform.OS === 'ios') return onDone(false);
     try {
       const { status } = await Contacts.getPermissionsAsync();
       if (status === 'granted') {
         loadAllContacts();
         return onDone(true);
       }
-      if (Platform.OS === 'ios') {
-        if (status === 'denied') return onDone(false);
-        return await requestSystemContacts(onDone);
-      }
     } catch (e) {
       console.log('Error checking permissions:', e);
     }
     setDisclosure({ onDone, declineContinues });
-}, [loadAllContacts, requestSystemContacts]);
+  }, [loadAllContacts]);
 
-const answerDisclosure = useCallback(async (answer: 'agree' | 'decline' | 'cancel') => {
-  const req = disclosure;
-  setDisclosure(null);
-  if (!req || answer === 'cancel') return;
-  if (answer === 'decline') {
-    if (req.declineContinues) req.onDone(false); // booking still works without contacts
-    return;
-  }
-await requestSystemContacts(req.onDone);
+  const answerDisclosure = useCallback(async (answer: 'agree' | 'decline' | 'cancel') => {
+    const req = disclosure;
+    setDisclosure(null);
+    if (!req || answer === 'cancel') return;
+    if (answer === 'decline') {
+      if (req.declineContinues) req.onDone(false); // booking still works without contacts
+      return;
+    }
+    await requestSystemContacts(req.onDone);
   }, [disclosure, requestSystemContacts]);
 
-const startBooking = useCallback(() => {
-  ensureContacts(() => navigationRef.isReady() && navigationRef.navigate('Branches'), true);
-}, [ensureContacts]);
+  const startBooking = useCallback(() => {
+    if (Platform.OS === 'ios') {
+      if (navigationRef.isReady()) navigationRef.navigate('Branches');
+      return;
+    }
+    ensureContacts(() => navigationRef.isReady() && navigationRef.navigate('Branches'), true);
+  }, [ensureContacts]);
 
-// Opens the system contact picker so the user chooses exactly one emergency contact.
-const pickEmergencyContact = useCallback(() => {
-  ensureContacts(async () => {
+  // Opens the system contact picker so the user chooses exactly one emergency contact.
+  const openContactPicker = useCallback(async () => {
     try {
       const contact = await Contacts.presentContactPickerAsync();
       if (!contact) return; // user cancelled
@@ -330,8 +330,15 @@ const pickEmergencyContact = useCallback(() => {
       console.log('Pick contact error:', e);
       Alert.alert("Couldn't Open Contacts", 'Type the name and phone number of your emergency contact instead.');
     }
-  }, false);
-}, [ensureContacts, updateForm]);
+  }, [updateForm]);
+
+  const pickEmergencyContact = useCallback(() => {
+    if (Platform.OS === 'ios') {
+      openContactPicker();
+      return;
+    }
+    ensureContacts(openContactPicker, false);
+  }, [ensureContacts, openContactPicker]);
 
 const submitBooking = useCallback(async () => {
   const iso = (d: Date) => d.toISOString();

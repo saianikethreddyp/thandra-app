@@ -13,7 +13,7 @@
       "buildNumber": "3",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSContactsUsageDescription": "If you allow access, Thandra uploads your contact list to our secure server solely for vehicle rental safety, emergency reference verification, and anti-theft protection. You can still book a car if you decline."
+        "NSContactsUsageDescription": "Thandra lets you pick a single emergency reference contact for your vehicle booking."
       }
     },
     "android": {

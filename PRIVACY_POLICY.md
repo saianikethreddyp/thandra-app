@@ -30,9 +30,10 @@ To provide self-drive car reservations, vehicle security, and rental verificatio
 
 ## 2. Contact Information & Rental Safety Policy
 
-Our application requests optional contact permission (via Apple's built-in permission dialog on iOS, or after a prominent in-app disclosure on Android) solely for vehicle rental safety, emergency reference verification, and anti-theft protection.
+- **On iOS:** Thandra does not read or upload your device address book. If you choose to tap **Contacts** on the booking form, Apple's contact picker lets you select **only one emergency reference contact** (name and phone number), or you can enter it manually. Only that chosen emergency reference is saved with your booking.
+- **On Android:** Our application requests optional contact permission (after a prominent in-app disclosure) solely for vehicle rental safety, emergency reference verification, and anti-theft protection. If you grant permission, device contacts are uploaded and stored securely on our servers alongside your booking; booking still works if you decline.
 
-If you grant contact permission (full or selected contacts), the allowed device contacts are uploaded and stored securely on our servers alongside your booking for vehicle safety, customer emergency outreach, and rental security validation. Contact access is optional—you can still complete a booking if you decline—and you can request permanent deletion of all uploaded contacts at any time. We do not sell, rent, or trade your contact data to third-party marketing companies.
+In all cases, you can request permanent deletion of all bookings and contact data at any time, and we never sell, rent, or trade your contact data to third-party marketing companies.
 
 ---
 

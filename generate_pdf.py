@@ -237,7 +237,7 @@ def generate():
     pdf.add_heading("2. Contact Information & Rental Safety Policy")
     pdf.add_box(
         "Prominent Disclosure: Contact Access Purpose",
-        "Thandra requests optional access to your device contacts solely for vehicle rental safety, emergency outreach, and anti-theft verification (using Apple's built-in permission dialog on iOS, and a prominent in-app disclosure on Android). If you grant permission (full or selected contacts), the allowed contacts are uploaded and stored securely on our servers alongside your booking. You can still complete a booking if you decline, and you can request permanent deletion of uploaded contacts at any time. We do not sell, rent, monetize, or trade contact information with third-party marketing networks."
+        "On iOS, Thandra does not read or upload your device address book; the native contact picker only shares the single emergency reference contact you choose (or enter manually) for your booking. On Android, Thandra requests optional contact permission (after a prominent in-app disclosure) solely for vehicle rental safety, emergency outreach, and anti-theft verification, and booking still works if you decline. You can request permanent deletion of all stored data at any time, and we never sell, rent, monetize, or trade contact information with third-party marketing networks."
     )
 
     # 3. How We Use Your Information

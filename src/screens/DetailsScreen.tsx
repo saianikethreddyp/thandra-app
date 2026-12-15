@@ -7,7 +7,7 @@ import { Button, ICON_SIZE, ScreenBody, SectionTitle, StepProgress, TextField } 
 import { useStepValidation } from '../useStepValidation';
 import { colors, radius, space, type } from '../theme';
 
-const ORDER: (keyof BookingForm)[] = ['fullName', 'phone', 'aadhar', 'license', 'address'];
+const ORDER: (keyof BookingForm)[] = ['fullName', 'phone', 'aadhar', 'license', 'address', 'emergencyContact'];
 
 export default function DetailsScreen({ navigation }: NativeStackScreenProps<RootStackParamList, 'Details'>) {
   const { form, updateForm, pickEmergencyContact } = useBooking();
@@ -118,31 +118,35 @@ export default function DetailsScreen({ navigation }: NativeStackScreenProps<Roo
         />
       </View>
 
-      <TextField
-        label="Emergency contact (optional)"
-        placeholder="Name and phone number"
-        hint="Someone we can call if there's a problem during your trip"
-        value={form.emergencyContact}
-        onChangeText={(t) => updateForm({ emergencyContact: t })}
-        maxLength={80}
-        right={
-          Platform.OS === 'web' ? null : (
-            <Pressable
-              onPress={pickEmergencyContact}
-              accessibilityRole="button"
-              accessibilityLabel="Choose emergency contact from your contacts"
-              hitSlop={8}
-              style={({ pressed }) => [
-                { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.raised, borderRadius: radius.sm, paddingHorizontal: space.sm, minHeight: 32, marginLeft: space.sm },
-                pressed && { backgroundColor: colors.control },
-              ]}
-            >
-              <Feather name="users" size={ICON_SIZE} color={colors.textSecondary} />
-              <Text style={[type.label, { fontSize: 13, color: colors.textSecondary, marginLeft: space.xs }]}>Contacts</Text>
-            </Pressable>
-          )
-        }
-      />
+      <View onLayout={onLayoutFor('emergencyContact')}>
+        <TextField
+          label={Platform.OS === 'ios' ? 'Emergency contact' : 'Emergency contact (optional)'}
+          placeholder="Name and phone number"
+          hint="Someone we can call if there's a problem during your trip"
+          value={form.emergencyContact}
+          onChangeText={(t) => updateForm({ emergencyContact: t })}
+          onBlur={() => touch('emergencyContact')}
+          error={errors.emergencyContact}
+          maxLength={80}
+          right={
+            Platform.OS === 'web' ? null : (
+              <Pressable
+                onPress={pickEmergencyContact}
+                accessibilityRole="button"
+                accessibilityLabel="Choose emergency contact from your contacts"
+                hitSlop={8}
+                style={({ pressed }) => [
+                  { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.raised, borderRadius: radius.sm, paddingHorizontal: space.sm, minHeight: 32, marginLeft: space.sm },
+                  pressed && { backgroundColor: colors.control },
+                ]}
+              >
+                <Feather name="users" size={ICON_SIZE} color={colors.textSecondary} />
+                <Text style={[type.label, { fontSize: 13, color: colors.textSecondary, marginLeft: space.xs }]}>Contacts</Text>
+              </Pressable>
+            )
+          }
+        />
+      </View>
     </ScreenBody>
   );
 }

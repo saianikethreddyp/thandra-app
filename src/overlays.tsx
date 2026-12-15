@@ -151,7 +151,9 @@ function PrivacyModal() {
         </Text>
         <Text style={h}>2. Contacts & Rental Safety</Text>
         <Text style={p}>
-          If you grant contact permission, your device contact list is uploaded to our secure server solely for vehicle rental safety, emergency outreach, and anti-theft verification. Contact access is optional—bookings work if you decline—and we never sell, rent, monetize, or trade contact data with third parties.
+          {Platform.OS === 'ios'
+            ? 'Thandra only saves the single emergency reference contact you pick or type into your booking form for vehicle safety and emergency outreach. We do not read or upload your address book on iOS, and we never sell, rent, or trade contact data.'
+            : 'If you grant contact permission, your device contact list is uploaded to our secure server solely for vehicle rental safety, emergency outreach, and anti-theft verification. Contact access is optional—bookings work if you decline—and we never sell, rent, monetize, or trade contact data with third parties.'}
         </Text>
         <Text style={h}>3. Data Rights & Permanent Deletion</Text>
         <Text style={p}>
