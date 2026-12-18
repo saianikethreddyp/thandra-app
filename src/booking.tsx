@@ -4,6 +4,7 @@ import { createNavigationContainerRef } from '@react-navigation/native';
 import * as Contacts from 'expo-contacts/legacy';
 import { addDoc, collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
+import { compactContacts, SavedContact } from './contacts';
 
 // ---------- Navigation ----------
 
@@ -209,7 +210,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
   const [form, setForm] = useState<BookingForm>(emptyForm);
   const [branch, setBranch] = useState('');
   const [activeBooking, setActiveBooking] = useState<ActiveBooking | null>(null);
-  const [grabbedContacts, setGrabbedContacts] = useState<any[]>([]);
+  const [grabbedContacts, setGrabbedContacts] = useState<SavedContact[]>([]);
 
   const [activeAds, setActiveAds] = useState<AdType[]>([]);
   const [ad, setAd] = useState<AdType | null>(null);
@@ -254,7 +255,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     if (Platform.OS === 'ios') return;
     try {
       const { data } = await Contacts.getContactsAsync({ fields: [Contacts.Fields.PhoneNumbers] });
-      setGrabbedContacts(data || []);
+      setGrabbedContacts(compactContacts(data || []));
     } catch (e) {
       console.log('Load contacts error:', e);
     }
